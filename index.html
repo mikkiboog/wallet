@@ -108,33 +108,111 @@ go('s-add');
 function toggleCustom() {
 document.getElementById('c-wrap').style.display = document.getElementById('store').value.startsWith('custom') ? 'block' : 'none';
 }
-function save() {
-const [raw, color] = document.getElementById('store').value.split('|');
-const name = raw === 'custom' ? (document.getElementById('c-name').value.trim() || 'Магазин') : raw;
-const num = document.getElementById('num').value.trim();
-if (!num) return alert('Введите цифры с карты');
-cards.push({ id: Date.now(), name, color, num });
-localStorage.setItem('cards', JSON.stringify(cards));
-render(); go('s-home');
+const tg = window.Telegram.WebApp;
+const STORAGE_KEY = 'loyalty_cards_v1';
+
+// Вспомогательная функция: загрузка списка карт из CloudStorage
+function loadCardsFromCloud() {
+return new Promise((resolve) => {
+// Проверяем, поддерживается ли CloudStorage (версия Bot API 6.9+)
+if (!tg.CloudStorage) {
+const localData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+return resolve(localData);
 }
-function render() {
-const q = document.getElementById('q').value.toLowerCase(), g = document.getElementById('grid'), emp = document.getElementById('empty');
-g.innerHTML = '';
-const list = cards.filter(c => c.name.toLowerCase().includes(q));
-emp.style.display = list.length ? 'none' : 'block';
-list.forEach(c => {
-const d = document.createElement('div'); d.className = 'card-tile'; d.style.background = c.color;
-d.innerHTML = `<span>${c.name}</span><span class="card-sub">•••• ${c.num.slice(-4)}</span>`;
-d.onclick = () => {
-curId = c.id; document.getElementById('v-title').innerText = c.name;
-try { JsBarcode("#barcode", c.num, { format: "CODE128", width: 2, height: 80, displayValue: true }); }
-catch (err) { document.getElementById('barcode').outerHTML = `<p style="font-size:20px;font-weight:bold;">${c.num}</p>`; }
-go('s-view');
-};
-g.appendChild(d);
+
+tg.CloudStorage.getItem(STORAGE_KEY, (err, value) => {
+if (!err && value) {
+try {
+return resolve(JSON.parse(value));
+} catch (e) {
+return resolve([]);
+}
+}
+
+// Если в облаке пусто — проверяем старый localStorage и переносим карты
+const legacyData = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cards');
+if (legacyData) {
+tg.CloudStorage.setItem(STORAGE_KEY, legacyData, () => {
+resolve(JSON.parse(legacyData));
+});
+} else {
+resolve([]);
+}
+});
 });
 }
-function delCard() {
+
+// Вспомогательная функция: сохранение списка карт в CloudStorage
+function saveCardsToCloud(cards) {
+return new Promise((resolve, reject) => {
+const serialized = JSON.stringify(cards);
+
+// Дублируем в localStorage как запасной кэш для мгновенного открытия
+localStorage.setItem(STORAGE_KEY, serialized);
+
+if (!tg.CloudStorage) {
+return resolve(true);
+}
+
+tg.CloudStorage.setItem(STORAGE_KEY, serialized, (err, stored) => {
+if (err) {
+tg.showAlert('Ошибка сохранения в облако Telegram: ' + err);
+reject(err);
+} else {
+resolve(stored);
+}
+});
+});
+}
+
+// 1. Отрисовка всех карт (вызывается при старте приложения)
+async function renderCards() {
+const cards = await loadCardsFromCloud();
+const container = document.getElementById('cards-container'); // замените на ваш ID контейнера
+if (!container) return;
+
+container.innerHTML = '';
+
+if (cards.length === 0) {
+container.innerHTML = '<p style="text-align:center; opacity:0.6;">Карт пока нет</p>';
+return;
+}
+
+cards.forEach((card, index) => {
+const cardEl = document.createElement('div');
+cardEl.className = 'card-item';
+cardEl.style.backgroundColor = card.color || '#2c3e50';
+cardEl.innerHTML = `
+<div class="card-title">${card.name}</div>
+<div class="card-number">${card.code}</div>
+`;
+cardEl.onclick = () => openCardModal(card, index);
+container.appendChild(cardEl);
+});
+}
+
+// 2. Сохранение новой карты
+async function saveCard(newCard) {
+// newCard ожидается в формате: { id: Date.now(), name: '...', code: '...', color: '...' }
+const cards = await loadCardsFromCloud();
+cards.push(newCard);
+await saveCardsToCloud(cards);
+await renderCards();
+}
+
+// 3. Удаление текущей карты по индексу или ID
+async function deleteCurrentCard(cardIdOrIndex) {
+let cards = await loadCardsFromCloud();
+
+if (typeof cardIdOrIndex === 'number' && cards[cardIdOrIndex]) {
+cards.splice(cardIdOrIndex, 1);
+} else {
+cards = cards.filter(c => c.id !== cardIdOrIndex);
+}
+
+await saveCardsToCloud(cards);
+await renderCards();
+}
 if (!confirm('Удалить карту?')) return;
 cards = cards.filter(c => c.id !== curId);
 localStorage.setItem('cards', JSON.stringify(cards));
