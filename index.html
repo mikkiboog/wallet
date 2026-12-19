@@ -659,6 +659,61 @@
       }
     }
 
+async function handleSaveCard() {
+  if (saving) return;
+
+  const nameInput = $('card-name');
+  const codeInput = $('card-code');
+
+  const name = nameInput.value.trim();
+  const code = codeInput.value.trim();
+
+  if (!name || !code) {
+    showMessage('Заполните название магазина и номер карты.');
+    return;
+  }
+
+  saving = true;
+  $('save-button').disabled = true;
+  $('save-button').textContent = 'Сохранение...';
+
+  try {
+    const cards = await loadCardsFromCloud();
+
+    const newCard = {
+      id: Date.now().toString(),
+      name: name,
+      code: code,
+      color: selectedColor
+    };
+
+    cards.push(newCard);
+
+    await saveCardsToCloud(cards);
+
+    nameInput.value = '';
+    codeInput.value = '';
+
+    closeAddModal();
+
+    await renderCards();
+
+    showMessage('Карта успешно добавлена!');
+
+  } catch (error) {
+    console.error('Ошибка добавления карты:', error);
+
+    showMessage(
+      'Ошибка сохранения. Проверьте подключение к Telegram CloudStorage.'
+    );
+
+  } finally {
+    saving = false;
+    $('save-button').disabled = false;
+    $('save-button').textContent = 'Сохранить карту';
+  }
+}
+
     // Удаление карты
     async function handleDeleteCard() {
       if (!currentCardId) return;
