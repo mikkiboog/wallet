@@ -1,224 +1,722 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Кошелёк скидок</title>
-<script src="https://telegram.org"></script>
-<script src="https://cloudflare.com" defer></script>
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-body { background: #f3f4f6; color: #111827; padding: 16px; padding-bottom: 90px; }
-h1 { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
-.search { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; font-size: 15px; margin-bottom: 16px; outline: none; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.card-tile { height: 100px; border-radius: 16px; padding: 14px; color: #fff; font-weight: 700; font-size: 17px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.08); cursor: pointer; }
-.card-sub { font-size: 12px; font-weight: 400; opacity: 0.9; }
-.empty { text-align: center; padding: 40px 20px; color: #6b7280; background: #fff; border-radius: 16px; }
-.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px; background: rgba(243,244,246,0.95); }
-.btn { width: 100%; padding: 14px; border: none; border-radius: 14px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
-.btn-sec { background: #e5e7eb; color: #111827; margin-top: 8px; }
-.btn-del { background: #fee2e2; color: #dc2626; margin-top: 16px; }
-.screen { display: none; }
-.screen.active { display: block; }
-label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; color: #374151; }
-select, input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; font-size: 16px; }
-.barcode-box { background: #fff; border-radius: 20px; padding: 20px 12px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin: 12px 0; }
-.barcode-box svg { max-width: 100%; height: auto; }
-.hint { font-size: 13px; color: #6b7280; margin-top: 8px; }
-.promo-title { font-size: 16px; font-weight: 700; margin: 20px 0 10px; }
-.promo-card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px; border-left: 4px solid #10b981; }
-.promo-card h3 { font-size: 15px; margin-bottom: 4px; }
-.promo-card p { font-size: 13px; color: #4b5563; }
-.badge { display: inline-block; background: #d1fae5; color: #065f46; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; margin-top: 6px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#121212">
+  <title>Мой кошелёк скидок</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #121212);
+      --secondary: var(--tg-theme-secondary-bg-color, #1e1e1e);
+      --text: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #999999);
+      --button: var(--tg-theme-button-color, #2481cc);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 100px;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 25px;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--hint);
+      margin-top: 5px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .card-item {
+      border-radius: 17px;
+      padding: 20px;
+      min-height: 125px;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 5px 15px rgba(0,0,0,.2);
+      transition: transform .15s;
+      overflow: hidden;
+    }
+
+    .card-item:active {
+      transform: scale(.98);
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .card-number {
+      font-family: monospace;
+      font-size: 14px;
+      margin-top: 18px;
+      letter-spacing: 1px;
+      opacity: .9;
+      overflow-wrap: anywhere;
+    }
+
+    .card-hint {
+      font-size: 11px;
+      opacity: .7;
+      margin-top: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 65px 20px;
+      color: var(--hint);
+    }
+
+    .empty-icon {
+      font-size: 55px;
+      margin-bottom: 15px;
+    }
+
+    .empty-state h2 {
+      font-size: 19px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .fab-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 16px;
+      right: 16px;
+      width: calc(100% - 32px);
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--button);
+      color: var(--button-text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 10;
+      box-shadow: 0 5px 18px rgba(0,0,0,.25);
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--secondary);
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 24px 20px 35px;
+      animation: slideUp .2s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .modal-header h2 {
+      font-size: 21px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--hint);
+      font-size: 30px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--hint);
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--button);
+    }
+
+    .color-picker {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .color-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+    }
+
+    .color-dot.selected {
+      border-color: white;
+      outline: 2px solid var(--button);
+      transform: scale(1.08);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--button);
+      color: var(--button-text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-primary:disabled {
+      opacity: .6;
+    }
+
+    .btn-danger {
+      width: 100%;
+      padding: 15px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(255,59,48,.15);
+      color: #ff453a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 18px;
+    }
+
+    .barcode-box {
+      background: white;
+      padding: 22px 10px;
+      border-radius: 15px;
+      text-align: center;
+      margin: 18px 0;
+      overflow: hidden;
+    }
+
+    #barcode-svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 15px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
 </head>
+
 <body>
-<div id="s-home" class="screen active">
-<h1>Мои карты</h1>
-<input type="text" id="q" class="search" placeholder="Поиск магазина..." oninput="render()">
-<div id="grid" class="grid"></div>
-<div id="empty" class="empty" style="display:none;">
-<p style="font-weight:600;color:#111827;margin-bottom:6px;">Пока нет ни одной карты</p>
-<p style="font-size:14px;">Нажмите кнопку ниже, чтобы добавить карту.</p>
-</div>
-<div class="bottom-bar"><button class="btn" onclick="openAdd()">+ Добавить карту</button></div>
-</div>
 
-<div id="s-add" class="screen">
-<h1>Новая карта</h1>
-<label>Выберите магазин</label>
-<select id="store" onchange="toggleCustom()">
-<option value="Евроопт|#e11d48">Евроопт</option>
-<option value="Санта|#0284c7">Санта</option>
-<option value="ОМА|#ea580c">ОМА</option>
-<option value="Мила|#db2777">Мила</option>
-<option value="Соседи|#16a34a">Соседи</option>
-<option value="Остров чистоты|#0ea5e9">Остров чистоты</option>
-<option value="Гиппо|#f59e0b">Гиппо</option>
-<option value="Корона|#7c3aed">Корона</option>
-<option value="custom|#374151">Другой магазин...</option>
-</select>
-<div id="c-wrap" style="display:none;">
-<label>Название магазина</label>
-<input type="text" id="c-name" placeholder="Например: Марк Формэль">
-</div>
-<label>Номер под штрихкодом (цифры)</label>
-<input type="number" id="num" placeholder="Например: 2000012345678">
-<button class="btn" style="margin-top:20px;" onclick="save()">Сохранить карту</button>
-<button class="btn btn-sec" onclick="go('s-home')">Отмена</button>
-</div>
+  <header>
+    <div>
+      <h1>Мои карты</h1>
+      <div class="subtitle">Все скидки в одном месте</div>
+    </div>
+  </header>
 
-<div id="s-view" class="screen">
-<h1 id="v-title">Магазин</h1>
-<div class="barcode-box">
-<svg id="barcode"></svg>
-<p class="hint">Прибавьте яркость экрана для сканера на кассе</p>
-</div>
-<div class="promo-title">Акции и скидки рядом</div>
-<div class="promo-card">
-<h3>Кофейня рядом — скидка 15%</h3>
-<p>Покажите этот экран бариста и получите скидку на кофе с собой.</p>
-<span class="badge">Промокод: BREST15</span>
-</div>
-<div class="promo-card">
-<h3>Автомойка и шиномонтаж — -10%</h3>
-<p>Скидка на комплексную мойку для пользователей кошелька.</p>
-<span class="badge">Промокод: AUTO10</span>
-</div>
-<button class="btn btn-sec" onclick="go('s-home')">← Назад к картам</button>
-<button class="btn btn-del" onclick="delCard()">Удалить карту</button>
-</div>
+  <div id="cards-container" class="cards-grid"></div>
 
-<script>
-const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); }
-let cards = JSON.parse(localStorage.getItem('cards') || '[]');
-let curId = null;
+  <button class="fab-btn" id="add-button">
+    + Добавить карту
+  </button>
 
-function go(id) {
-document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-}
-function openAdd() {
-document.getElementById('num').value = '';
-document.getElementById('c-name').value = '';
-go('s-add');
-}
-function toggleCustom() {
-document.getElementById('c-wrap').style.display = document.getElementById('store').value.startsWith('custom') ? 'block' : 'none';
-}
-const tg = window.Telegram.WebApp;
-const STORAGE_KEY = 'loyalty_cards_v1';
+  <!-- Добавление карты -->
+  <div id="add-modal" class="modal">
+    <div class="modal-content">
 
-// Вспомогательная функция: загрузка списка карт из CloudStorage
-function loadCardsFromCloud() {
-return new Promise((resolve) => {
-// Проверяем, поддерживается ли CloudStorage (версия Bot API 6.9+)
-if (!tg.CloudStorage) {
-const localData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-return resolve(localData);
-}
+      <div class="modal-header">
+        <h2>Новая карта</h2>
+        <button class="close-btn" id="close-add">&times;</button>
+      </div>
 
-tg.CloudStorage.getItem(STORAGE_KEY, (err, value) => {
-if (!err && value) {
-try {
-return resolve(JSON.parse(value));
-} catch (e) {
-return resolve([]);
-}
-}
+      <div class="form-group">
+        <label for="card-name">Название магазина</label>
+        <input
+          type="text"
+          id="card-name"
+          placeholder="Например: Евроопт"
+          maxlength="60"
+        >
+      </div>
 
-// Если в облаке пусто — проверяем старый localStorage и переносим карты
-const legacyData = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cards');
-if (legacyData) {
-tg.CloudStorage.setItem(STORAGE_KEY, legacyData, () => {
-resolve(JSON.parse(legacyData));
-});
-} else {
-resolve([]);
-}
-});
-});
-}
+      <div class="form-group">
+        <label for="card-code">Номер карты или штрихкода</label>
+        <input
+          type="text"
+          id="card-code"
+          placeholder="Введите номер карты"
+          maxlength="100"
+          autocomplete="off"
+        >
+      </div>
 
-// Вспомогательная функция: сохранение списка карт в CloudStorage
-function saveCardsToCloud(cards) {
-return new Promise((resolve, reject) => {
-const serialized = JSON.stringify(cards);
+      <div class="form-group">
+        <label>Цвет карты</label>
 
-// Дублируем в localStorage как запасной кэш для мгновенного открытия
-localStorage.setItem(STORAGE_KEY, serialized);
+        <div class="color-picker" id="color-picker">
+          <div class="color-dot selected" data-color="#1e88e5" style="background:#1e88e5"></div>
+          <div class="color-dot" data-color="#e53935" style="background:#e53935"></div>
+          <div class="color-dot" data-color="#43a047" style="background:#43a047"></div>
+          <div class="color-dot" data-color="#fb8c00" style="background:#fb8c00"></div>
+          <div class="color-dot" data-color="#8e24aa" style="background:#8e24aa"></div>
+          <div class="color-dot" data-color="#2c3e50" style="background:#2c3e50"></div>
+        </div>
+      </div>
 
-if (!tg.CloudStorage) {
-return resolve(true);
-}
+      <button class="btn-primary" id="save-button">
+        Сохранить карту
+      </button>
 
-tg.CloudStorage.setItem(STORAGE_KEY, serialized, (err, stored) => {
-if (err) {
-tg.showAlert('Ошибка сохранения в облако Telegram: ' + err);
-reject(err);
-} else {
-resolve(stored);
-}
-});
-});
-}
+    </div>
+  </div>
 
-// 1. Отрисовка всех карт (вызывается при старте приложения)
-async function renderCards() {
-const cards = await loadCardsFromCloud();
-const container = document.getElementById('cards-container'); // замените на ваш ID контейнера
-if (!container) return;
+  <!-- Просмотр карты -->
+  <div id="view-modal" class="modal">
+    <div class="modal-content">
 
-container.innerHTML = '';
+      <div class="modal-header">
+        <h2 id="view-card-title">Название карты</h2>
+        <button class="close-btn" id="close-view">&times;</button>
+      </div>
 
-if (cards.length === 0) {
-container.innerHTML = '<p style="text-align:center; opacity:0.6;">Карт пока нет</p>';
-return;
-}
+      <div class="barcode-box">
+        <svg id="barcode-svg"></svg>
+      </div>
 
-cards.forEach((card, index) => {
-const cardEl = document.createElement('div');
-cardEl.className = 'card-item';
-cardEl.style.backgroundColor = card.color || '#2c3e50';
-cardEl.innerHTML = `
-<div class="card-title">${card.name}</div>
-<div class="card-number">${card.code}</div>
-`;
-cardEl.onclick = () => openCardModal(card, index);
-container.appendChild(cardEl);
-});
-}
+      <button class="btn-danger" id="delete-button">
+        Удалить карту
+      </button>
 
-// 2. Сохранение новой карты
-async function saveCard(newCard) {
-// newCard ожидается в формате: { id: Date.now(), name: '...', code: '...', color: '...' }
-const cards = await loadCardsFromCloud();
-cards.push(newCard);
-await saveCardsToCloud(cards);
-await renderCards();
-}
+    </div>
+  </div>
 
-// 3. Удаление текущей карты по индексу или ID
-async function deleteCurrentCard(cardIdOrIndex) {
-let cards = await loadCardsFromCloud();
+  <script>
+    // Telegram WebApp
+    const tg = window.Telegram?.WebApp || null;
 
-if (typeof cardIdOrIndex === 'number' && cards[cardIdOrIndex]) {
-cards.splice(cardIdOrIndex, 1);
-} else {
-cards = cards.filter(c => c.id !== cardIdOrIndex);
-}
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
-await saveCardsToCloud(cards);
-await renderCards();
-}
-if (!confirm('Удалить карту?')) return;
-cards = cards.filter(c => c.id !== curId);
-localStorage.setItem('cards', JSON.stringify(cards));
-render(); go('s-home');
-}
-render();
-</script>
+    const STORAGE_KEY = 'loyalty_cards_v1';
+
+    let selectedColor = '#1e88e5';
+    let currentCardId = null;
+    let cardsCache = [];
+    let saving = false;
+
+    const $ = id => document.getElementById(id);
+
+    function showMessage(message) {
+      if (tg && typeof tg.showAlert === 'function') {
+        tg.showAlert(message);
+      } else {
+        alert(message);
+      }
+    }
+
+    function confirmAction(message, callback) {
+      if (tg && typeof tg.showConfirm === 'function') {
+        tg.showConfirm(message, callback);
+      } else {
+        callback(confirm(message));
+      }
+    }
+
+    // Чтение локальных данных
+    function loadLocalCards() {
+      try {
+        const data = JSON.parse(
+          localStorage.getItem(STORAGE_KEY) || '[]'
+        );
+
+        return Array.isArray(data) ? data : [];
+      } catch (error) {
+        console.error('Ошибка локального хранилища:', error);
+        return [];
+      }
+    }
+
+    // Запись локальных данных
+    function saveLocalCards(cards) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    }
+
+    // Получение карт из Telegram CloudStorage
+    function loadCardsFromCloud() {
+      return new Promise(resolve => {
+        if (!tg || !tg.CloudStorage) {
+          return resolve(loadLocalCards());
+        }
+
+        tg.CloudStorage.getItem(STORAGE_KEY, (error, value) => {
+          if (error || !value) {
+            return resolve(loadLocalCards());
+          }
+
+          try {
+            const cards = JSON.parse(value);
+
+            if (!Array.isArray(cards)) {
+              return resolve(loadLocalCards());
+            }
+
+            resolve(cards);
+          } catch (e) {
+            console.error('Ошибка чтения CloudStorage:', e);
+            resolve(loadLocalCards());
+          }
+        });
+      });
+    }
+
+    // Сохранение карт
+    function saveCardsToCloud(cards) {
+      return new Promise((resolve, reject) => {
+        const serialized = JSON.stringify(cards);
+
+        try {
+          saveLocalCards(cards);
+        } catch (error) {
+          console.error('Ошибка localStorage:', error);
+        }
+
+        if (!tg || !tg.CloudStorage) {
+          return resolve(true);
+        }
+
+        tg.CloudStorage.setItem(
+          STORAGE_KEY,
+          serialized,
+          error => {
+            if (error) {
+              console.error('Ошибка CloudStorage:', error);
+              return reject(error);
+            }
+
+            resolve(true);
+          }
+        );
+      });
+    }
+
+    // Отображение карт
+    async function renderCards() {
+      const container = $('cards-container');
+
+      try {
+        cardsCache = await loadCardsFromCloud();
+
+        container.innerHTML = '';
+
+        if (cardsCache.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">💳</div>
+              <h2>Кошелёк пока пуст</h2>
+              <p>Добавьте первую скидочную карту,<br>
+              чтобы все ваши скидки были под рукой.</p>
+            </div>
+          `;
+          return;
+        }
+
+        cardsCache.forEach(card => {
+          const element = document.createElement('div');
+          element.className = 'card-item';
+          element.style.backgroundColor = card.color || '#1e88e5';
+
+          const title = document.createElement('div');
+          title.className = 'card-title';
+          title.textContent = card.name;
+
+          const number = document.createElement('div');
+          number.className = 'card-number';
+          number.textContent = card.code;
+
+          const hint = document.createElement('div');
+          hint.className = 'card-hint';
+          hint.textContent = 'Нажмите, чтобы открыть штрихкод';
+
+          element.append(title, number, hint);
+
+          element.addEventListener('click', () => {
+            openViewModal(card);
+          });
+
+          container.appendChild(element);
+        });
+
+      } catch (error) {
+        console.error(error);
+        showMessage('Не удалось загрузить карты.');
+      }
+    }
+
+    // Открытие окна добавления
+    function openAddModal() {
+      $('add-modal').classList.add('active');
+    }
+
+    function closeAddModal() {
+      $('add-modal').classList.remove('active');
+    }
+
+    // Открытие существующей карты
+    function openViewModal(card) {
+      currentCardId = card.id;
+
+      $('view-card-title').textContent = card.name;
+
+      const barcode = $('barcode-svg');
+      barcode.innerHTML = '';
+
+      try {
+        if (!window.JsBarcode) {
+          throw new Error('Библиотека штрихкодов не загружена');
+        }
+
+        JsBarcode(barcode, card.code, {
+          format: 'CODE128',
+          lineColor: '#000000',
+          width: 2,
+          height: 85,
+          displayValue: true,
+          fontSize: 16,
+          margin: 5
+        });
+
+      } catch (error) {
+        console.error(error);
+        showMessage(
+          'Не удалось создать штрихкод. Проверьте номер карты.'
+        );
+        return;
+      }
+
+      $('view-modal').classList.add('active');
+    }
+
+    function closeViewModal() {
+      currentCardId = null;
+      $('view-modal').classList.remove('active');
+    }
+
+    // Сохранение новой карты
+    async function handleSaveCard() {
+      if (saving) return;
+
+      const nameInput = $('card-name');
+      const codeInput = $('card-code');
+
+      const name = nameInput.value.trim();
+      const code = codeInput.value.trim();
+
+      if (!name || !code) {
+        showMessage('Заполните название магазина и номер карты.');
+        return;
+      }
+
+      if (!window.JsBarcode) {
+        showMessage('Библиотека штрихкодов не загрузилась.');
+        return;
+      }
+
+      // Проверка возможности создания штрихкода
+      try {
+        JsBarcode('#barcode-svg', code, {
+          format: 'CODE128',
+          displayValue: true
+        });
+      } catch (error) {
+        showMessage('Неверный номер карты для штрихкода CODE128.');
+        return;
+      }
+
+      saving = true;
+      $('save-button').disabled = true;
+      $('save-button').textContent = 'Сохранение...';
+
+      try {
+        const cards = await loadCardsFromCloud();
+
+        const newCard = {
+          id: Date.now().toString(),
+          name,
+          code,
+          color: selectedColor
+        };
+
+        cards.push(newCard);
+
+        await saveCardsToCloud(cards);
+
+        nameInput.value = '';
+        codeInput.value = '';
+
+        closeAddModal();
+        await renderCards();
+
+      } catch (error) {
+        console.error(error);
+        showMessage(
+          'Не удалось сохранить карту в облако. Проверьте соединение и попробуйте снова.'
+        );
+
+      } finally {
+        saving = false;
+        $('save-button').disabled = false;
+        $('save-button').textContent = 'Сохранить карту';
+      }
+    }
+
+    // Удаление карты
+    async function handleDeleteCard() {
+      if (!currentCardId) return;
+
+      confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
+        if (!confirmed) return;
+
+        try {
+          const cards = await loadCardsFromCloud();
+
+          const updatedCards = cards.filter(
+            card => String(card.id) !== String(currentCardId)
+          );
+
+          await saveCardsToCloud(updatedCards);
+
+          closeViewModal();
+          await renderCards();
+
+        } catch (error) {
+          console.error(error);
+          showMessage('Не удалось удалить карту.');
+        }
+      });
+    }
+
+    // Выбор цвета
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(item => {
+          item.classList.remove('selected');
+        });
+
+        dot.classList.add('selected');
+        selectedColor = dot.dataset.color;
+      });
+    });
+
+    // Обработчики кнопок
+    $('add-button').addEventListener('click', openAddModal);
+    $('close-add').addEventListener('click', closeAddModal);
+    $('close-view').addEventListener('click', closeViewModal);
+    $('save-button').addEventListener('click', handleSaveCard);
+    $('delete-button').addEventListener('click', handleDeleteCard);
+
+    // Закрытие по нажатию на фон
+    ['add-modal', 'view-modal'].forEach(id => {
+      $(id).addEventListener('click', event => {
+        if (event.target === $(id)) {
+          $(id).classList.remove('active');
+        }
+      });
+    });
+
+    // Запуск приложения
+    renderCards();
+
+  </script>
+
 </body>
 </html>
