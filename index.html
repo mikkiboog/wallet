@@ -1,1 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Кошелёк скидок</title>
+<script src="https://telegram.org"></script>
+<script src="https://cloudflare.com" defer></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+body { background: #f3f4f6; color: #111827; padding: 16px; padding-bottom: 90px; }
+h1 { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+.search { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; font-size: 15px; margin-bottom: 16px; outline: none; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card-tile { height: 100px; border-radius: 16px; padding: 14px; color: #fff; font-weight: 700; font-size: 17px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.08); cursor: pointer; }
+.card-sub { font-size: 12px; font-weight: 400; opacity: 0.9; }
+.empty { text-align: center; padding: 40px 20px; color: #6b7280; background: #fff; border-radius: 16px; }
+.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px; background: rgba(243,244,246,0.95); }
+.btn { width: 100%; padding: 14px; border: none; border-radius: 14px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.btn-sec { background: #e5e7eb; color: #111827; margin-top: 8px; }
+.btn-del { background: #fee2e2; color: #dc2626; margin-top: 16px; }
+.screen { display: none; }
+.screen.active { display: block; }
+label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; color: #374151; }
+select, input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; font-size: 16px; }
+.barcode-box { background: #fff; border-radius: 20px; padding: 20px 12px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin: 12px 0; }
+.barcode-box svg { max-width: 100%; height: auto; }
+.hint { font-size: 13px; color: #6b7280; margin-top: 8px; }
+.promo-title { font-size: 16px; font-weight: 700; margin: 20px 0 10px; }
+.promo-card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px; border-left: 4px solid #10b981; }
+.promo-card h3 { font-size: 15px; margin-bottom: 4px; }
+.promo-card p { font-size: 13px; color: #4b5563; }
+.badge { display: inline-block; background: #d1fae5; color: #065f46; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+<h1>Мои карты</h1>
+<input type="text" id="q" class="search" placeholder="Поиск магазина..." oninput="render()">
+<div id="grid" class="grid"></div>
+<div id="empty" class="empty" style="display:none;">
+<p style="font-weight:600;color:#111827;margin-bottom:6px;">Пока нет ни одной карты</p>
+<p style="font-size:14px;">Нажмите кнопку ниже, чтобы добавить карту.</p>
+</div>
+<div class="bottom-bar"><button class="btn" onclick="openAdd()">+ Добавить карту</button></div>
+</div>
 
+<div id="s-add" class="screen">
+<h1>Новая карта</h1>
+<label>Выберите магазин</label>
+<select id="store" onchange="toggleCustom()">
+<option value="Евроопт|#e11d48">Евроопт</option>
+<option value="Санта|#0284c7">Санта</option>
+<option value="ОМА|#ea580c">ОМА</option>
+<option value="Мила|#db2777">Мила</option>
+<option value="Соседи|#16a34a">Соседи</option>
+<option value="Остров чистоты|#0ea5e9">Остров чистоты</option>
+<option value="Гиппо|#f59e0b">Гиппо</option>
+<option value="Корона|#7c3aed">Корона</option>
+<option value="custom|#374151">Другой магазин...</option>
+</select>
+<div id="c-wrap" style="display:none;">
+<label>Название магазина</label>
+<input type="text" id="c-name" placeholder="Например: Марк Формэль">
+</div>
+<label>Номер под штрихкодом (цифры)</label>
+<input type="number" id="num" placeholder="Например: 2000012345678">
+<button class="btn" style="margin-top:20px;" onclick="save()">Сохранить карту</button>
+<button class="btn btn-sec" onclick="go('s-home')">Отмена</button>
+</div>
+
+<div id="s-view" class="screen">
+<h1 id="v-title">Магазин</h1>
+<div class="barcode-box">
+<svg id="barcode"></svg>
+<p class="hint">Прибавьте яркость экрана для сканера на кассе</p>
+</div>
+<div class="promo-title">Акции и скидки рядом</div>
+<div class="promo-card">
+<h3>Кофейня рядом — скидка 15%</h3>
+<p>Покажите этот экран бариста и получите скидку на кофе с собой.</p>
+<span class="badge">Промокод: BREST15</span>
+</div>
+<div class="promo-card">
+<h3>Автомойка и шиномонтаж — -10%</h3>
+<p>Скидка на комплексную мойку для пользователей кошелька.</p>
+<span class="badge">Промокод: AUTO10</span>
+</div>
+<button class="btn btn-sec" onclick="go('s-home')">← Назад к картам</button>
+<button class="btn btn-del" onclick="delCard()">Удалить карту</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+let cards = JSON.parse(localStorage.getItem('cards') || '[]');
+let curId = null;
+
+function go(id) {
+document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+function openAdd() {
+document.getElementById('num').value = '';
+document.getElementById('c-name').value = '';
+go('s-add');
+}
+function toggleCustom() {
+document.getElementById('c-wrap').style.display = document.getElementById('store').value.startsWith('custom') ? 'block' : 'none';
+}
+function save() {
+const [raw, color] = document.getElementById('store').value.split('|');
+const name = raw === 'custom' ? (document.getElementById('c-name').value.trim() || 'Магазин') : raw;
+const num = document.getElementById('num').value.trim();
+if (!num) return alert('Введите цифры с карты');
+cards.push({ id: Date.now(), name, color, num });
+localStorage.setItem('cards', JSON.stringify(cards));
+render(); go('s-home');
+}
+function render() {
+const q = document.getElementById('q').value.toLowerCase(), g = document.getElementById('grid'), emp = document.getElementById('empty');
+g.innerHTML = '';
+const list = cards.filter(c => c.name.toLowerCase().includes(q));
+emp.style.display = list.length ? 'none' : 'block';
+list.forEach(c => {
+const d = document.createElement('div'); d.className = 'card-tile'; d.style.background = c.color;
+d.innerHTML = `<span>${c.name}</span><span class="card-sub">•••• ${c.num.slice(-4)}</span>`;
+d.onclick = () => {
+curId = c.id; document.getElementById('v-title').innerText = c.name;
+try { JsBarcode("#barcode", c.num, { format: "CODE128", width: 2, height: 80, displayValue: true }); }
+catch (err) { document.getElementById('barcode').outerHTML = `<p style="font-size:20px;font-weight:bold;">${c.num}</p>`; }
+go('s-view');
+};
+g.appendChild(d);
+});
+}
+function delCard() {
+if (!confirm('Удалить карту?')) return;
+cards = cards.filter(c => c.id !== curId);
+localStorage.setItem('cards', JSON.stringify(cards));
+render(); go('s-home');
+}
+render();
+</script>
+</body>
+</html>
