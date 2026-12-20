@@ -278,6 +278,63 @@
       max-width: 100%;
       height: auto;
     }
+    .bank-card {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: 20px;
+    padding: 18px 20px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    cursor: pointer;
+    background:
+      radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.24), transparent 44%),
+      linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
+    box-shadow:
+      0 12px 26px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .bank-card:active {
+    transform: scale(0.98);
+  }
+
+  .bank-card__top,
+  .bank-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bank-card__title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .bank-card__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(6px);
+  }
+
+  .bank-card__number {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+  }
+
+  .bank-card__footer {
+    font-size: 13px;
+    opacity: 0.82;
+  }
   </style>
 </head>
 
@@ -367,7 +424,46 @@
     let currentCardId = null;
     let cardsCache = [];
     let saving = false;
+const THEMES = {
+  green:  { c1: '#4eb362', c2: '#246b39' },
+  blue:   { c1: '#4c95ec', c2: '#2358a8' },
+  red:    { c1: '#f05a5b', c2: '#a82328' },
+  gold:   { c1: '#f5b041', c2: '#b86b11' },
+  purple: { c1: '#8b5cf6', c2: '#4c1d95' },
+  slate:  { c1: '#64748b', c2: '#334155' }
+};
 
+const ICONS = {
+  chip: `<svg width="26" height="18" viewBox="0 0 26 18" fill="none">
+           <rect x="1" y="1" width="24" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/>
+           <path d="M8 1V17M18 1V17M1 9H8M18 9H25" stroke="currentColor" stroke-width="1.2"/>
+         </svg>`,
+  barcode: `<svg width="24" height="18" viewBox="0 0 24 18" fill="none">
+              <path d="M2 2V16M5 2V16M9 2V16M11 2V16M15 2V16M18 2V16M22 2V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>`
+};
+
+function renderBankCard(card) {
+  const palette = THEMES[card.theme] || THEMES.slate;
+  const iconSvg = ICONS[card.icon_key] || ICONS.chip;
+  const code = card.code || card.number || '';
+
+  return `
+    <button
+      type="button"
+      class="bank-card"
+      style="--c1: ${palette.c1}; --c2: ${palette.c2};"
+      onclick="openBarcode('${String(code).replace(/'/g, "\\'")}')"
+    >
+      <div class="bank-card__top">
+        <span class="bank-card__title">${card.name}</span>
+        <span class="bank-card__badge" aria-hidden="true">${iconSvg}</span>
+      </div>
+      <div class="bank-card__number">${code}</div>
+      <div class="bank-card__footer">Нажмите, чтобы открыть штрихкод</div>
+    </button>
+  `;
+}
     const $ = id => document.getElementById(id);
 
     function showMessage(message) {
@@ -418,7 +514,7 @@
 
       const { data, error } = await supabaseClient
         .from('personal_cards')
-        .select('id, name, code, color, telegram_user_id')
+        .select('id, name, code, color, theme, icon_key, telegram_user_id')
         .eq('telegram_user_id', tgUserId)
         .order('created_at', { ascending: false });
 
@@ -453,26 +549,12 @@
         }
 
         cardsCache.forEach(card => {
-          const element = document.createElement('div');
-          element.className = 'card-item';
-          element.style.backgroundColor = card.color || '#1e88e5';
-
-          const title = document.createElement('div');
-          title.className = 'card-title';
-          title.textContent = card.name;
-
-          const number = document.createElement('div');
-          number.className = 'card-number';
-          number.textContent = card.code;
-
-          const hint = document.createElement('div');
-          hint.className = 'card-hint';
-          hint.textContent = 'Нажмите, чтобы открыть штрихкод';
-
-          element.append(title, number, hint);
-          element.addEventListener('click', () => openViewModal(card));
-          container.appendChild(element);
-        });
+  container.insertAdjacentHTML('beforeend', renderBankCard(card));
+  const cardEl = container.lastElementChild;
+  if (cardEl) {
+    cardEl.addEventListener('click', () => openViewModal(card));
+  }
+});
       } catch (error) {
         console.error(error);
         showMessage('Не удалось загрузить карты.');
@@ -489,7 +571,11 @@
 
     function openViewModal(card) {
       currentCardId = card.id;
-      $('view-card-title').textContent = card.name;
+     
+  
+  tg?.HapticFeedback?.impactOccurred('light');
+  $('view-card-title').textContent = card.name;
+      
 
       const barcode = $('barcode-svg');
       barcode.innerHTML = '';
