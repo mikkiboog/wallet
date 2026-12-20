@@ -21,6 +21,33 @@
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
 
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --text: #f9fafb;
+      --hint: #9ca3af;
+      --border: #1f2937;
+      --accent: #3b82f6;
+    }
+
+    html[data-theme="mint"] {
+      --bg: #ecfdf5;
+      --surface: #ffffff;
+      --text: #064e3b;
+      --hint: #047857;
+      --border: #a7f3d0;
+      --accent: #059669;
+    }
+
+    html[data-theme="sunset"] {
+      --bg: #fff7ed;
+      --surface: #ffffff;
+      --text: #431407;
+      --hint: #9a3412;
+      --border: #fed7aa;
+      --accent: #ea580c;
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -30,7 +57,10 @@
     }
 
     body {
-      background: var(--bg);
+      background-color: var(--bg);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
       padding: 16px 16px 96px;
@@ -45,6 +75,13 @@
       margin-bottom: 14px;
     }
 
+    .top-head__row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
     .top-head h1 {
       font-size: 24px;
       font-weight: 800;
@@ -55,6 +92,18 @@
       font-size: 13px;
       color: var(--hint);
       margin-top: 3px;
+    }
+
+    .settings-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .add-banner-btn {
@@ -82,7 +131,7 @@
       font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: #1f2937;
+      color: var(--text);
     }
 
     .section-meta {
@@ -168,7 +217,6 @@
       font-weight: 700;
     }
 
-    /* Виджет списка покупок под картами */
     .shop-widget {
       margin: 0 0 20px;
       padding: 14px;
@@ -463,8 +511,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
+      background: var(--surface);
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -614,7 +661,7 @@
     }
 
     .color-dot.selected {
-      border-color: #111827;
+      border-color: var(--text);
       outline: 2px solid var(--accent);
     }
 
@@ -643,6 +690,48 @@
       margin-top: 10px;
     }
 
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .theme-chip {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .theme-chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .bg-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary,
+    .btn-secondary-file {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
     .barcode-box {
       background: #fff;
       border: 1px solid var(--border);
@@ -665,8 +754,13 @@
 <body>
   <div class="app-shell">
     <header class="top-head">
-      <h1>Кошелёк &amp; Скидки</h1>
-      <p>Общий каталог карт · Скидки · Семейный список</p>
+      <div class="top-head__row">
+        <div>
+          <h1>Кошелёк &amp; Скидки</h1>
+          <p>Общий каталог карт · Скидки · Семейный список</p>
+        </div>
+        <button type="button" class="settings-btn" id="open-settings-modal" aria-label="Настройки">⚙️</button>
+      </div>
     </header>
 
     <button type="button" class="add-banner-btn" id="open-add-banner">
@@ -683,7 +777,6 @@
       </div>
     </section>
 
-    <!-- Закреплено строго под картами (до секции акций) -->
     <section id="shopping-section" class="shop-widget">
       <div class="shop-head">
         <div>
@@ -749,6 +842,36 @@
       <span>Акции</span>
     </button>
   </nav>
+
+  <div id="settings-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Настройки</h2>
+        <button type="button" class="close-btn" id="close-settings">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label>Тема приложения</label>
+        <div class="theme-grid" id="theme-picker">
+          <button type="button" class="theme-chip" data-theme="light">Светлая</button>
+          <button type="button" class="theme-chip" data-theme="dark">Тёмная</button>
+          <button type="button" class="theme-chip" data-theme="mint">Мята</button>
+          <button type="button" class="theme-chip" data-theme="sunset">Закат</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Фон приложения</label>
+        <div class="bg-actions">
+          <label class="btn-secondary-file">
+            Загрузить картинку
+            <input type="file" id="bg-file-input" accept="image/*" hidden>
+          </label>
+          <button type="button" class="btn-secondary" id="bg-reset-btn">Сбросить фон</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="add-modal" class="modal">
     <div class="modal-content">
@@ -820,7 +943,7 @@
     }
 
     const BOT_USERNAME = 'Brest01_bot';
-    const ADMIN_TELEGRAM_ID = 0; // <-- замените на ваш Telegram ID из @userinfobot
+    const ADMIN_TELEGRAM_ID = 952408162; // <-- впишите ваш Telegram ID
 
     const SUPABASE_URL = 'https://wgnxpmqsyuixhfqavfwk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OZd9xETXhy11h4nnyxGnqw_KXwP0vKs';
@@ -829,6 +952,8 @@
       : null;
 
     const STORAGE_KEY = 'loyalty_cards_v1';
+    const THEME_KEY = 'wallet_theme_v1';
+    const BG_KEY = 'wallet_bg_data_url_v1';
     const QR_CDN_URL = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
     const CLOUD_TIMEOUT_MS = 5000;
 
@@ -974,6 +1099,96 @@
       $('deals-section')?.classList.toggle('hidden', !isDeals);
     }
 
+    // --- Тема и фон ---
+    function applyBackground(dataUrl) {
+      if (dataUrl) {
+        document.body.style.backgroundImage =
+          `linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.35)), url("${dataUrl}")`;
+      } else {
+        document.body.style.backgroundImage = '';
+      }
+    }
+
+    function applyTheme(themeName) {
+      const valid = ['light', 'dark', 'mint', 'sunset'].includes(themeName) ? themeName : 'light';
+      document.documentElement.setAttribute('data-theme', valid);
+      try { localStorage.setItem(THEME_KEY, valid); } catch {}
+
+      document.querySelectorAll('#theme-picker .theme-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === valid);
+      });
+
+      if (tg?.setHeaderColor) {
+        const headerColors = { light: '#f5f7fa', dark: '#0b1120', mint: '#ecfdf5', sunset: '#fff7ed' };
+        try { tg.setHeaderColor(headerColors[valid]); } catch {}
+      }
+    }
+
+    function fileToCompressedDataUrl(file, maxSide = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function initSettingsModal() {
+      let savedTheme = null;
+      let savedBg = null;
+      try {
+        savedTheme = localStorage.getItem(THEME_KEY);
+        savedBg = localStorage.getItem(BG_KEY);
+      } catch {}
+
+      if (!savedTheme && tg?.colorScheme === 'dark') savedTheme = 'dark';
+      applyTheme(savedTheme || 'light');
+      if (savedBg) applyBackground(savedBg);
+
+      $('open-settings-modal')?.addEventListener('click', () => $('settings-modal')?.classList.add('active'));
+      $('close-settings')?.addEventListener('click', () => $('settings-modal')?.classList.remove('active'));
+      $('settings-modal')?.addEventListener('click', e => {
+        if (e.target === $('settings-modal')) $('settings-modal').classList.remove('active');
+      });
+
+      $('theme-picker')?.addEventListener('click', e => {
+        const btn = e.target.closest('.theme-chip[data-theme]');
+        if (btn) applyTheme(btn.dataset.theme);
+      });
+
+      $('bg-file-input')?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await fileToCompressedDataUrl(file);
+          try { localStorage.setItem(BG_KEY, dataUrl); } catch {
+            showMessage('Картинка слишком большая для локального сохранения.');
+          }
+          applyBackground(dataUrl);
+        } catch {
+          showMessage('Не удалось загрузить картинку.');
+        }
+        e.target.value = '';
+      });
+
+      $('bg-reset-btn')?.addEventListener('click', () => {
+        try { localStorage.removeItem(BG_KEY); } catch {}
+        applyBackground('');
+      });
+    }
+
     // --- Карты ---
     async function loadCards() {
       const tgUserId = getTelegramUserId();
@@ -1083,7 +1298,9 @@
       const container = $('deals-container');
       const filtered = activeStoreFilter === 'all'
         ? dealsCache
-        : dealsCache.filter(d => String(d.store_name || '').toLowerCase() === activeStoreFilter.toLowerCase());
+        : dealsCache.filter(d =>
+            String(d.store_name || '').toLowerCase().includes(activeStoreFilter.toLowerCase())
+          );
 
       if (!filtered.length) {
         container.innerHTML = `
@@ -1149,9 +1366,7 @@
     }
 
     function writeShopLocal(rows) {
-      try {
-        localStorage.setItem(getShopLocalKey(), JSON.stringify(rows));
-      } catch {}
+      try { localStorage.setItem(getShopLocalKey(), JSON.stringify(rows)); } catch {}
     }
 
     function randomInviteCode() {
@@ -1669,6 +1884,7 @@
 
     // --- Старт ---
     (async () => {
+      initSettingsModal();
       renderShopTabs();
       cardsCache = await loadCards();
       renderCardsUI();
