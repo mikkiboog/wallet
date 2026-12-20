@@ -56,46 +56,7 @@
     .cards-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 14px;
-    }
-
-    .card-item {
-      border-radius: 17px;
-      padding: 20px;
-      min-height: 125px;
-      color: white;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 5px 15px rgba(0,0,0,.2);
-      transition: transform .15s;
-      overflow: hidden;
-    }
-
-    .card-item:active {
-      transform: scale(.98);
-    }
-
-    .card-title {
-      font-size: 20px;
-      font-weight: 700;
-      overflow-wrap: anywhere;
-    }
-
-    .card-number {
-      font-family: monospace;
-      font-size: 14px;
-      margin-top: 18px;
-      letter-spacing: 1px;
-      opacity: .9;
-      overflow-wrap: anywhere;
-    }
-
-    .card-hint {
-      font-size: 11px;
-      opacity: .7;
-      margin-top: 8px;
+      gap: 16px;
     }
 
     .empty-state {
@@ -280,23 +241,42 @@
     }
 
     .bank-card {
+      position: relative;
       width: 100%;
+      aspect-ratio: 1.586 / 1;
+      max-height: 235px;
       text-align: left;
       border: 0;
-      border-radius: 20px;
-      padding: 18px 20px;
+      border-radius: 22px;
+      padding: 20px 22px;
       color: #fff;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      justify-content: space-between;
       cursor: pointer;
+      overflow: hidden;
       background:
-        radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.24), transparent 44%),
-        linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
+        radial-gradient(circle at 72% 38%, rgba(255, 255, 255, 0.28), transparent 46%),
+        radial-gradient(circle at 18% 88%, rgba(0, 0, 0, 0.35), transparent 55%),
+        linear-gradient(125deg, var(--c1) 0%, var(--c2) 58%, #1c0b2b 100%);
       box-shadow:
-        0 12px 26px rgba(0, 0, 0, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.24);
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
+        0 16px 32px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .bank-card::before {
+      content: "";
+      position: absolute;
+      inset: -20% 38% -20% -25%;
+      background: linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.04) 65%,
+        transparent 100%
+      );
+      transform: skewX(-18deg);
+      pointer-events: none;
     }
 
     .bank-card:active {
@@ -304,37 +284,112 @@
     }
 
     .bank-card__top,
+    .bank-card__mid,
     .bank-card__footer {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
 
-    .bank-card__title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .bank-card__badge {
+    .bank-card__brand {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      padding: 6px 8px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.16);
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .bank-card__pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .bank-card__hardware {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bank-card__chip {
+      width: 44px;
+      height: 32px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #f6e29c 0%, #d4a64a 48%, #8f651d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+      position: relative;
+    }
+
+    .bank-card__chip::before,
+    .bank-card__chip::after {
+      content: "";
+      position: absolute;
+      background: rgba(70, 45, 10, 0.45);
+    }
+
+    .bank-card__chip::before {
+      left: 14px;
+      right: 14px;
+      top: 0;
+      bottom: 0;
+    }
+
+    .bank-card__chip::after {
+      top: 10px;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+    }
+
+    .bank-card__holo {
+      width: 50px;
+      height: 34px;
+      border-radius: 6px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.75), rgba(180,210,255,0.35) 45%, rgba(255,190,230,0.65) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      opacity: 0.9;
     }
 
     .bank-card__number {
+      position: relative;
+      z-index: 1;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 16px;
-      letter-spacing: 0.08em;
+      font-size: clamp(16px, 4.4vw, 21px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      overflow-wrap: anywhere;
     }
 
-    .bank-card__footer {
+    .bank-card__meta-label {
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.78;
+      line-height: 1.15;
+    }
+
+    .bank-card__holder {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 13px;
-      opacity: 0.82;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.95;
     }
   </style>
 </head>
@@ -427,6 +482,7 @@
     let saving = false;
 
     const THEMES = {
+      berry:  { c1: '#ff2e7e', c2: '#6b145c' },
       green:  { c1: '#4eb362', c2: '#246b39' },
       blue:   { c1: '#4c95ec', c2: '#2358a8' },
       red:    { c1: '#f05a5b', c2: '#a82328' },
@@ -435,20 +491,24 @@
       slate:  { c1: '#64748b', c2: '#334155' }
     };
 
-    const ICONS = {
-      chip: `<svg width="26" height="18" viewBox="0 0 26 18" fill="none">
-               <rect x="1" y="1" width="24" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/>
-               <path d="M8 1V17M18 1V17M1 9H8M18 9H25" stroke="currentColor" stroke-width="1.2"/>
-             </svg>`,
-      barcode: `<svg width="24" height="18" viewBox="0 0 24 18" fill="none">
-                  <path d="M2 2V16M5 2V16M9 2V16M11 2V16M15 2V16M18 2V16M22 2V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>`
-    };
+    function formatCardNumber(raw) {
+      const clean = String(raw || '').replace(/\s+/g, '');
+      return clean.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     function renderBankCard(card) {
-      const palette = THEMES[card.theme] || THEMES.slate;
-      const iconSvg = ICONS[card.icon_key] || ICONS.chip;
+      const palette = THEMES[card.theme] || THEMES.berry;
       const code = card.code || card.number || '';
+      const formattedCode = formatCardNumber(code);
+      const badgeText = card.isCommon ? 'Общая' : 'Личная';
 
       return `
         <button
@@ -457,11 +517,32 @@
           style="--c1: ${palette.c1}; --c2: ${palette.c2};"
         >
           <div class="bank-card__top">
-            <span class="bank-card__title">${card.name}</span>
-            <span class="bank-card__badge" aria-hidden="true">${iconSvg}</span>
+            <span class="bank-card__brand">${escapeHtml(card.name)}</span>
+            <span class="bank-card__pill">${badgeText}</span>
           </div>
-          <div class="bank-card__number">${code}</div>
-          <div class="bank-card__footer">Нажмите, чтобы открыть штрихкод</div>
+
+          <div class="bank-card__mid">
+            <div class="bank-card__hardware" aria-hidden="true">
+              <span class="bank-card__chip"></span>
+              <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                <path d="M4 17C6.5 14.5 6.5 9.5 4 7M9 19.5C13 15.5 13 8.5 9 4.5M14 22C19.5 16.5 19.5 7.5 14 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="bank-card__holo" aria-hidden="true"></span>
+          </div>
+
+          <div class="bank-card__number">${escapeHtml(formattedCode)}</div>
+
+          <div class="bank-card__footer">
+            <div>
+              <div class="bank-card__meta-label">Card<br>Status</div>
+              <div class="bank-card__holder">${card.isCommon ? 'COMMON CARD' : 'PERSONAL CARD'}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="bank-card__meta-label">Tap to<br>Scan</div>
+              <div class="bank-card__holder">CODE128</div>
+            </div>
+          </div>
         </button>
       `;
     }
