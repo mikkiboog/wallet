@@ -9,7 +9,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/@zxing/browser@latest/umd/zxing-browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #121212);
@@ -206,12 +206,10 @@
       display: block;
     }
 
-    #scanner-video {
+    #qr-reader {
       width: 100%;
-      max-height: 240px;
       border-radius: 10px;
-      object-fit: cover;
-      background: #000;
+      overflow: hidden;
     }
 
     .color-picker {
@@ -470,7 +468,7 @@
       </div>
 
       <div id="scanner-box">
-        <video id="scanner-video" playsinline muted></video>
+        <div id="qr-reader"></div>
         <button type="button" class="btn-danger" id="stop-scan-button">Остановить камеру</button>
       </div>
 
@@ -527,7 +525,8 @@
     let currentCardId = null;
     let cardsCache = [];
     let saving = false;
-    let scanControls = null;
+    let html5QrCode = null;
+    let scannerRunning = false;
 
     const THEMES = {
       berry:  { c1: '#ff2e7e', c2: '#6b145c' },
@@ -691,303 +690,4 @@
           .order('name', { ascending: true });
 
         if (error) {
-          console.error('Ошибка загрузки common_cards:', error);
-        } else {
-          commonData = data || [];
-        }
-      } catch (err) {
-        console.error('Сбой запроса common_cards:', err);
-      }
-
-      if (tgUserId) {
-        try {
-          const { data, error } = await supabaseClient
-            .from('personal_cards')
-            .select('id, name, code, color, theme, icon_key, telegram_user_id')
-            .eq('telegram_user_id', tgUserId)
-            .order('created_at', { ascending: false });
-
-          if (error) {
-            console.error('Ошибка загрузки personal_cards:', error);
-          } else {
-            personalData = data || [];
-          }
-        } catch (err) {
-          console.error('Сбой запроса personal_cards:', err);
-        }
-      }
-
-      if (!commonData.length && !personalData.length && !tgUserId) {
-        return loadLocalCards();
-      }
-
-      const commonCards = commonData.map((card) => ({
-        ...card,
-        isCommon: true,
-      }));
-
-      const seenCodes = new Set(
-        commonCards
-          .map((card) => normalizeCode(card.code))
-          .filter(Boolean)
-      );
-
-      const personalCards = personalData
-        .filter((card) => {
-          const normCode = normalizeCode(card.code);
-          if (!normCode) return true;
-          if (seenCodes.has(normCode)) return false;
-          seenCodes.add(normCode);
-          return true;
-        })
-        .map((card) => ({
-          ...card,
-          isCommon: false,
-        }));
-
-      const cards = [...commonCards, ...personalCards];
-      saveLocalCards(cards);
-      return cards;
-    }
-
-    async function renderCards() {
-      const container = $('cards-container');
-
-      try {
-        cardsCache = await loadCardsFromCloud();
-        container.innerHTML = '';
-
-        if (cardsCache.length === 0) {
-          container.innerHTML = `
-            <div class="empty-state">
-              <div class="empty-icon">💳</div>
-              <h2>Кошелёк пока пуст</h2>
-              <p>Добавьте первую скидочную карту,<br>
-              чтобы все ваши скидки были под рукой.</p>
-            </div>
-          `;
-          return;
-        }
-
-        cardsCache.forEach(card => {
-          container.insertAdjacentHTML('beforeend', renderBankCard(card));
-          const cardEl = container.lastElementChild;
-          if (cardEl) {
-            cardEl.addEventListener('click', () => openViewModal(card));
-          }
-        });
-      } catch (error) {
-        console.error('renderCards error:', error);
-        showMessage('Не удалось загрузить карты.');
-      }
-    }
-
-    async function startScanner() {
-      if (!window.ZXingBrowser) {
-        showMessage('Библиотека сканера не загрузилась.');
-        return;
-      }
-
-      stopScanner();
-
-      const box = $('scanner-box');
-      const video = $('scanner-video');
-      box.classList.add('active');
-
-      const reader = new window.ZXingBrowser.BrowserMultiFormatReader();
-
-      try {
-        scanControls = await reader.decodeFromConstraints(
-          { video: { facingMode: { ideal: 'environment' } } },
-          video,
-          (result) => {
-            if (result) {
-              $('card-code').value = result.getText().trim();
-              stopScanner();
-              tg?.HapticFeedback?.notificationOccurred('success');
-            }
-          }
-        );
-      } catch (error) {
-        console.error('Ошибка камеры:', error);
-        stopScanner();
-        showMessage('Не удалось открыть камеру. Проверьте разрешение в Telegram/браузере.');
-      }
-    }
-
-    function stopScanner() {
-      if (scanControls) {
-        try {
-          scanControls.stop();
-        } catch (e) {
-          console.error(e);
-        }
-        scanControls = null;
-      }
-      $('scanner-box').classList.remove('active');
-    }
-
-    function openAddModal() {
-      $('add-modal').classList.add('active');
-    }
-
-    function closeAddModal() {
-      stopScanner();
-      $('add-modal').classList.remove('active');
-    }
-
-    function openViewModal(card) {
-      currentCardId = card.id;
-
-      tg?.HapticFeedback?.impactOccurred('light');
-      $('view-card-title').textContent = card.name;
-
-      const barcode = $('barcode-svg');
-      barcode.innerHTML = '';
-
-      try {
-        renderBarcode(barcode, card.code);
-      } catch (error) {
-        console.error(error);
-        showMessage('Не удалось создать штрихкод. Проверьте номер карты.');
-        return;
-      }
-
-      const sourceCards = cardsCache.length ? cardsCache : loadLocalCards();
-      const activeCard = card?.isCommon !== undefined
-        ? card
-        : sourceCards.find(c => String(c.id) === String(currentCardId));
-      const deleteBtn = $('delete-button');
-
-      if (deleteBtn) {
-        const isCommon = Boolean(activeCard?.isCommon);
-        deleteBtn.style.display = isCommon ? 'none' : '';
-        deleteBtn.disabled = isCommon;
-      }
-
-      $('view-modal').classList.add('active');
-    }
-
-    function closeViewModal() {
-      currentCardId = null;
-      $('view-modal').classList.remove('active');
-    }
-
-    async function handleSaveCard() {
-      if (saving) return;
-
-      const nameInput = $('card-name');
-      const codeInput = $('card-code');
-
-      const name = nameInput.value.trim();
-      const code = codeInput.value.trim();
-
-      if (!name || !code) {
-        showMessage('Заполните название магазина и номер карты.');
-        return;
-      }
-
-      try {
-        renderBarcode('#barcode-svg', code);
-      } catch (error) {
-        showMessage('Неверный номер карты для генерации штрихкода.');
-        return;
-      }
-
-      saving = true;
-      $('save-button').disabled = true;
-      $('save-button').textContent = 'Сохранение...';
-
-      try {
-        const tgUserId = getTelegramUserId();
-
-        if (!tgUserId) {
-          const localCards = loadLocalCards();
-          localCards.unshift({
-            id: Date.now().toString(),
-            name,
-            code,
-            color: selectedColor
-          });
-          saveLocalCards(localCards);
-        } else {
-          const { error } = await supabaseClient
-            .from('personal_cards')
-            .insert({
-              telegram_user_id: tgUserId,
-              name,
-              code,
-              color: selectedColor
-            });
-
-          if (error) throw error;
-        }
-
-        nameInput.value = '';
-        codeInput.value = '';
-
-        closeAddModal();
-        await renderCards();
-        showMessage('Карта успешно добавлена!');
-      } catch (error) {
-        console.error('Ошибка добавления карты:', error);
-        showMessage('Не удалось сохранить карту в облако. Проверьте соединение и RLS в Supabase.');
-      } finally {
-        saving = false;
-        $('save-button').disabled = false;
-        $('save-button').textContent = 'Сохранить карту';
-      }
-    }
-
-    async function handleDeleteCard() {
-      if (!currentCardId) return;
-
-      const sourceCards = cardsCache.length ? cardsCache : loadLocalCards();
-      const currentCard = sourceCards.find((card) => String(card.id) === String(currentCardId));
-
-      if (currentCard?.isCommon) {
-        showMessage('Общую карту удалить нельзя.');
-        return;
-      }
-
-      confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
-        if (!confirmed) return;
-
-        try {
-          const tgUserId = getTelegramUserId();
-
-          if (!tgUserId) {
-            const updated = loadLocalCards().filter(
-              card => String(card.id) !== String(currentCardId)
-            );
-            saveLocalCards(updated);
-          } else {
-            const { error } = await supabaseClient
-              .from('personal_cards')
-              .delete()
-              .eq('id', currentCardId)
-              .eq('telegram_user_id', tgUserId);
-
-            if (error) throw error;
-          }
-
-          closeViewModal();
-          await renderCards();
-        } catch (error) {
-          console.error(error);
-          showMessage('Не удалось удалить карту.');
-        }
-      });
-    }
-
-    document.querySelectorAll('.color-dot').forEach(dot => {
-      dot.addEventListener('click', () => {
-        document.querySelectorAll('.color-dot').forEach(item => {
-          item.classList.remove('selected');
-        });
-        dot.classList.add('selected');
-        selectedColor = dot.dataset.color;
-      });
-    });
-
-    $('add-button').addEventListener('click', openAddModal);$('close-add').addEventListener('click', closeAddModal);
+          console
