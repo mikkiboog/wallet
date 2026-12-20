@@ -9,6 +9,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/@zxing/browser@latest/umd/zxing-browser.min.js"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #121212);
@@ -160,6 +161,12 @@
       margin-bottom: 8px;
     }
 
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
     input {
       width: 100%;
       padding: 15px;
@@ -173,6 +180,38 @@
 
     input:focus {
       border-color: var(--button);
+    }
+
+    .scan-btn {
+      padding: 0 15px;
+      border-radius: 12px;
+      border: none;
+      background: var(--button);
+      color: var(--button-text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #scanner-box {
+      display: none;
+      margin-bottom: 18px;
+      background: #000;
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    #scanner-box.active {
+      display: block;
+    }
+
+    #scanner-video {
+      width: 100%;
+      max-height: 240px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #000;
     }
 
     .color-picker {
@@ -223,7 +262,7 @@
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 18px;
+      margin-top: 12px;
     }
 
     .barcode-box {
@@ -424,7 +463,15 @@
 
       <div class="form-group">
         <label for="card-code">Номер карты или штрихкода</label>
-        <input type="text" id="card-code" placeholder="Введите номер карты" maxlength="100" autocomplete="off">
+        <div class="input-row">
+          <input type="text" id="card-code" placeholder="Введите или отсканируйте" maxlength="100" autocomplete="off">
+          <button type="button" class="scan-btn" id="scan-button">Сканер</button>
+        </div>
+      </div>
+
+      <div id="scanner-box">
+        <video id="scanner-video" playsinline muted></video>
+        <button type="button" class="btn-danger" id="stop-scan-button">Остановить камеру</button>
       </div>
 
       <div class="form-group">
@@ -480,6 +527,7 @@
     let currentCardId = null;
     let cardsCache = [];
     let saving = false;
+    let scanControls = null;
 
     const THEMES = {
       berry:  { c1: '#ff2e7e', c2: '#6b145c' },
@@ -502,6 +550,48 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function detectBarcodeFormat(code) {
+      const digitsOnly = String(code || '').replace(/\s+/g, '');
+      if (/^\d{13}$/.test(digitsOnly)) return 'EAN13';
+      if (/^\d{8}$/.test(digitsOnly)) return 'EAN8';
+      return 'CODE128';
+    }
+
+    function renderBarcode(target, rawCode) {
+      if (!window.JsBarcode) {
+        throw new Error('Библиотека штрихкодов не загружена');
+      }
+
+      const cleanCode = String(rawCode || '').trim();
+      const format = detectBarcodeFormat(cleanCode);
+
+      try {
+        JsBarcode(target, cleanCode, {
+          format,
+          lineColor: '#000000',
+          width: 2,
+          height: 85,
+          displayValue: true,
+          fontSize: 16,
+          margin: 5
+        });
+      } catch (err) {
+        if (format !== 'CODE128') {
+          JsBarcode(target, cleanCode, {
+            format: 'CODE128',
+            lineColor: '#000000',
+            width: 2,
+            height: 85,
+            displayValue: true,
+            fontSize: 16,
+            margin: 5
+          });
+        } else {
+          throw err;
+        }
+      }
     }
 
     function renderBankCard(card) {
@@ -540,7 +630,7 @@
             </div>
             <div style="text-align:right;">
               <div class="bank-card__meta-label">Tap to<br>Scan</div>
-              <div class="bank-card__holder">CODE128</div>
+              <div class="bank-card__holder">BARCODE</div>
             </div>
           </div>
         </button>
@@ -587,7 +677,6 @@
       }
     }
 
-    // Загрузка карт из Supabase
     async function loadCardsFromCloud() {
       const tgUserId = getTelegramUserId();
       const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').trim();
@@ -661,7 +750,6 @@
       return cards;
     }
 
-    // Отображение карт
     async function renderCards() {
       const container = $('cards-container');
 
@@ -694,11 +782,57 @@
       }
     }
 
+    async function startScanner() {
+      if (!window.ZXingBrowser) {
+        showMessage('Библиотека сканера не загрузилась.');
+        return;
+      }
+
+      stopScanner();
+
+      const box = $('scanner-box');
+      const video = $('scanner-video');
+      box.classList.add('active');
+
+      const reader = new window.ZXingBrowser.BrowserMultiFormatReader();
+
+      try {
+        scanControls = await reader.decodeFromConstraints(
+          { video: { facingMode: { ideal: 'environment' } } },
+          video,
+          (result) => {
+            if (result) {
+              $('card-code').value = result.getText().trim();
+              stopScanner();
+              tg?.HapticFeedback?.notificationOccurred('success');
+            }
+          }
+        );
+      } catch (error) {
+        console.error('Ошибка камеры:', error);
+        stopScanner();
+        showMessage('Не удалось открыть камеру. Проверьте разрешение в Telegram/браузере.');
+      }
+    }
+
+    function stopScanner() {
+      if (scanControls) {
+        try {
+          scanControls.stop();
+        } catch (e) {
+          console.error(e);
+        }
+        scanControls = null;
+      }
+      $('scanner-box').classList.remove('active');
+    }
+
     function openAddModal() {
       $('add-modal').classList.add('active');
     }
 
     function closeAddModal() {
+      stopScanner();
       $('add-modal').classList.remove('active');
     }
 
@@ -712,19 +846,7 @@
       barcode.innerHTML = '';
 
       try {
-        if (!window.JsBarcode) {
-          throw new Error('Библиотека штрихкодов не загружена');
-        }
-
-        JsBarcode(barcode, card.code, {
-          format: 'CODE128',
-          lineColor: '#000000',
-          width: 2,
-          height: 85,
-          displayValue: true,
-          fontSize: 16,
-          margin: 5
-        });
+        renderBarcode(barcode, card.code);
       } catch (error) {
         console.error(error);
         showMessage('Не удалось создать штрихкод. Проверьте номер карты.');
@@ -751,7 +873,6 @@
       $('view-modal').classList.remove('active');
     }
 
-    // Сохранение новой карты в Supabase
     async function handleSaveCard() {
       if (saving) return;
 
@@ -766,18 +887,10 @@
         return;
       }
 
-      if (!window.JsBarcode) {
-        showMessage('Библиотека штрихкодов не загрузилась.');
-        return;
-      }
-
       try {
-        JsBarcode('#barcode-svg', code, {
-          format: 'CODE128',
-          displayValue: true
-        });
+        renderBarcode('#barcode-svg', code);
       } catch (error) {
-        showMessage('Неверный номер карты для штрихкода CODE128.');
+        showMessage('Неверный номер карты для генерации штрихкода.');
         return;
       }
 
@@ -826,7 +939,6 @@
       }
     }
 
-    // Удаление карты из Supabase
     async function handleDeleteCard() {
       if (!currentCardId) return;
 
@@ -834,9 +946,7 @@
       const currentCard = sourceCards.find((card) => String(card.id) === String(currentCardId));
 
       if (currentCard?.isCommon) {
-        if (typeof showMessage === 'function') {
-          showMessage('Общую карту удалить нельзя.');
-        }
+        showMessage('Общую карту удалить нельзя.');
         return;
       }
 
@@ -870,7 +980,6 @@
       });
     }
 
-    // Выбор цвета
     document.querySelectorAll('.color-dot').forEach(dot => {
       dot.addEventListener('click', () => {
         document.querySelectorAll('.color-dot').forEach(item => {
@@ -881,25 +990,4 @@
       });
     });
 
-    // Обработчики кнопок
-    $('add-button').addEventListener('click', openAddModal);
-    $('close-add').addEventListener('click', closeAddModal);
-    $('close-view').addEventListener('click', closeViewModal);
-    $('save-button').addEventListener('click', handleSaveCard);
-    $('delete-button').addEventListener('click', handleDeleteCard);
-
-    // Закрытие по нажатию на фон
-    ['add-modal', 'view-modal'].forEach(id => {
-      $(id).addEventListener('click', event => {
-        if (event.target === $(id)) {
-          $(id).classList.remove('active');
-        }
-      });
-    });
-
-    // Запуск приложения
-    renderCards();
-  </script>
-
-</body>
-</html>
+    $('add-button').addEventListener('click', openAddModal);$('close-add').addEventListener('click', closeAddModal);
