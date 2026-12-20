@@ -650,8 +650,18 @@ async function loadCardsFromCloud() {
         return;
       }
 
-      $('view-modal').classList.add('active');
-    }
+      
+    const cardsCache = typeof loadLocalCards === 'function' ? loadLocalCards() : [];
+  const activeCard = cardsCache.find(c => String(c.id) === String(currentCardId));
+  const deleteBtn = $('delete-button');
+
+  if (deleteBtn) {
+    const isCommon = Boolean(activeCard?.isCommon);
+    deleteBtn.style.display = isCommon ? 'none' : '';
+    deleteBtn.disabled = isCommon;
+  }
+
+  $('view-modal').classList.add('active');}
 
     function closeViewModal() {
       currentCardId = null;
