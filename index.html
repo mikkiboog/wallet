@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -9,7 +8,7 @@
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #121212);
@@ -279,17 +278,6 @@
       max-width: 100%;
       height: auto;
     }
-
-    .status {
-      text-align: center;
-      font-size: 12px;
-      color: var(--hint);
-      margin-top: 15px;
-    }
-
-    .hidden {
-      display: none;
-    }
   </style>
 </head>
 
@@ -311,7 +299,6 @@
   <!-- Добавление карты -->
   <div id="add-modal" class="modal">
     <div class="modal-content">
-
       <div class="modal-header">
         <h2>Новая карта</h2>
         <button class="close-btn" id="close-add">&times;</button>
@@ -319,28 +306,16 @@
 
       <div class="form-group">
         <label for="card-name">Название магазина</label>
-        <input
-          type="text"
-          id="card-name"
-          placeholder="Например: Евроопт"
-          maxlength="60"
-        >
+        <input type="text" id="card-name" placeholder="Например: Евроопт" maxlength="60">
       </div>
 
       <div class="form-group">
         <label for="card-code">Номер карты или штрихкода</label>
-        <input
-          type="text"
-          id="card-code"
-          placeholder="Введите номер карты"
-          maxlength="100"
-          autocomplete="off"
-        >
+        <input type="text" id="card-code" placeholder="Введите номер карты" maxlength="100" autocomplete="off">
       </div>
 
       <div class="form-group">
         <label>Цвет карты</label>
-
         <div class="color-picker" id="color-picker">
           <div class="color-dot selected" data-color="#1e88e5" style="background:#1e88e5"></div>
           <div class="color-dot" data-color="#e53935" style="background:#e53935"></div>
@@ -354,14 +329,12 @@
       <button class="btn-primary" id="save-button">
         Сохранить карту
       </button>
-
     </div>
   </div>
 
   <!-- Просмотр карты -->
   <div id="view-modal" class="modal">
     <div class="modal-content">
-
       <div class="modal-header">
         <h2 id="view-card-title">Название карты</h2>
         <button class="close-btn" id="close-view">&times;</button>
@@ -374,18 +347,19 @@
       <button class="btn-danger" id="delete-button">
         Удалить карту
       </button>
-
     </div>
   </div>
 
   <script>
-    // Telegram WebApp
     const tg = window.Telegram?.WebApp || null;
-
     if (tg) {
       tg.ready();
       tg.expand();
     }
+
+    const SUPABASE_URL = 'https://wgnxpmqsyuixhfqavfwk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_OZd9xETXhy11h4nnyxGnqw_KXwP0vKs';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const STORAGE_KEY = 'loyalty_cards_v1';
 
@@ -412,13 +386,13 @@
       }
     }
 
-    // Чтение локальных данных
+    function getTelegramUserId() {
+      return tg?.initDataUnsafe?.user?.id || null;
+    }
+
     function loadLocalCards() {
       try {
-        const data = JSON.parse(
-          localStorage.getItem(STORAGE_KEY) || '[]'
-        );
-
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         return Array.isArray(data) ? data : [];
       } catch (error) {
         console.error('Ошибка локального хранилища:', error);
@@ -426,67 +400,36 @@
       }
     }
 
-    // Запись локальных данных
     function saveLocalCards(cards) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      } catch (error) {
+        console.error('Ошибка записи localStorage:', error);
+      }
     }
 
-    // Получение карт из Telegram CloudStorage
-    function loadCardsFromCloud() {
-      return new Promise(resolve => {
-        if (!tg || !tg.CloudStorage) {
-          return resolve(loadLocalCards());
-        }
+    // Загрузка карт из Supabase
+    async function loadCardsFromCloud() {
+      const tgUserId = getTelegramUserId();
 
-        tg.CloudStorage.getItem(STORAGE_KEY, (error, value) => {
-          if (error || !value) {
-            return resolve(loadLocalCards());
-          }
+      if (!tgUserId) {
+        return loadLocalCards();
+      }
 
-          try {
-            const cards = JSON.parse(value);
+      const { data, error } = await supabaseClient
+        .from('personal_cards')
+        .select('id, name, code, color, telegram_user_id')
+        .eq('telegram_user_id', tgUserId)
+        .order('created_at', { ascending: false });
 
-            if (!Array.isArray(cards)) {
-              return resolve(loadLocalCards());
-            }
+      if (error) {
+        console.error('Ошибка загрузки из Supabase:', error);
+        return loadLocalCards();
+      }
 
-            resolve(cards);
-          } catch (e) {
-            console.error('Ошибка чтения CloudStorage:', e);
-            resolve(loadLocalCards());
-          }
-        });
-      });
-    }
-
-    // Сохранение карт
-    function saveCardsToCloud(cards) {
-      return new Promise((resolve, reject) => {
-        const serialized = JSON.stringify(cards);
-
-        try {
-          saveLocalCards(cards);
-        } catch (error) {
-          console.error('Ошибка localStorage:', error);
-        }
-
-        if (!tg || !tg.CloudStorage) {
-          return resolve(true);
-        }
-
-        tg.CloudStorage.setItem(
-          STORAGE_KEY,
-          serialized,
-          error => {
-            if (error) {
-              console.error('Ошибка CloudStorage:', error);
-              return reject(error);
-            }
-
-            resolve(true);
-          }
-        );
-      });
+      const cards = data || [];
+      saveLocalCards(cards);
+      return cards;
     }
 
     // Отображение карт
@@ -495,7 +438,6 @@
 
       try {
         cardsCache = await loadCardsFromCloud();
-
         container.innerHTML = '';
 
         if (cardsCache.length === 0) {
@@ -528,21 +470,15 @@
           hint.textContent = 'Нажмите, чтобы открыть штрихкод';
 
           element.append(title, number, hint);
-
-          element.addEventListener('click', () => {
-            openViewModal(card);
-          });
-
+          element.addEventListener('click', () => openViewModal(card));
           container.appendChild(element);
         });
-
       } catch (error) {
         console.error(error);
         showMessage('Не удалось загрузить карты.');
       }
     }
 
-    // Открытие окна добавления
     function openAddModal() {
       $('add-modal').classList.add('active');
     }
@@ -551,10 +487,8 @@
       $('add-modal').classList.remove('active');
     }
 
-    // Открытие существующей карты
     function openViewModal(card) {
       currentCardId = card.id;
-
       $('view-card-title').textContent = card.name;
 
       const barcode = $('barcode-svg');
@@ -574,12 +508,9 @@
           fontSize: 16,
           margin: 5
         });
-
       } catch (error) {
         console.error(error);
-        showMessage(
-          'Не удалось создать штрихкод. Проверьте номер карты.'
-        );
+        showMessage('Не удалось создать штрихкод. Проверьте номер карты.');
         return;
       }
 
@@ -591,7 +522,7 @@
       $('view-modal').classList.remove('active');
     }
 
-    // Сохранение новой карты
+    // Сохранение новой карты в Supabase
     async function handleSaveCard() {
       if (saving) return;
 
@@ -611,7 +542,6 @@
         return;
       }
 
-      // Проверка возможности создания штрихкода
       try {
         JsBarcode('#barcode-svg', code, {
           format: 'CODE128',
@@ -627,31 +557,39 @@
       $('save-button').textContent = 'Сохранение...';
 
       try {
-        const cards = await loadCardsFromCloud();
+        const tgUserId = getTelegramUserId();
 
-        const newCard = {
-          id: Date.now().toString(),
-          name,
-          code,
-          color: selectedColor
-        };
+        if (!tgUserId) {
+          const localCards = loadLocalCards();
+          localCards.unshift({
+            id: Date.now().toString(),
+            name,
+            code,
+            color: selectedColor
+          });
+          saveLocalCards(localCards);
+        } else {
+          const { error } = await supabaseClient
+            .from('personal_cards')
+            .insert({
+              telegram_user_id: tgUserId,
+              name,
+              code,
+              color: selectedColor
+            });
 
-        cards.push(newCard);
-
-        await saveCardsToCloud(cards);
+          if (error) throw error;
+        }
 
         nameInput.value = '';
         codeInput.value = '';
 
         closeAddModal();
         await renderCards();
-
+        showMessage('Карта успешно добавлена!');
       } catch (error) {
-        console.error(error);
-        showMessage(
-          'Не удалось сохранить карту в облако. Проверьте соединение и попробуйте снова.'
-        );
-
+        console.error('Ошибка добавления карты:', error);
+        showMessage('Не удалось сохранить карту в облако. Проверьте соединение и RLS в Supabase.');
       } finally {
         saving = false;
         $('save-button').disabled = false;
@@ -659,62 +597,7 @@
       }
     }
 
-async function handleSaveCard() {
-  if (saving) return;
-
-  const nameInput = $('card-name');
-  const codeInput = $('card-code');
-
-  const name = nameInput.value.trim();
-  const code = codeInput.value.trim();
-
-  if (!name || !code) {
-    showMessage('Заполните название магазина и номер карты.');
-    return;
-  }
-
-  saving = true;
-  $('save-button').disabled = true;
-  $('save-button').textContent = 'Сохранение...';
-
-  try {
-    const cards = await loadCardsFromCloud();
-
-    const newCard = {
-      id: Date.now().toString(),
-      name: name,
-      code: code,
-      color: selectedColor
-    };
-
-    cards.push(newCard);
-
-    await saveCardsToCloud(cards);
-
-    nameInput.value = '';
-    codeInput.value = '';
-
-    closeAddModal();
-
-    await renderCards();
-
-    showMessage('Карта успешно добавлена!');
-
-  } catch (error) {
-    console.error('Ошибка добавления карты:', error);
-
-    showMessage(
-      'Ошибка сохранения. Проверьте подключение к Telegram CloudStorage.'
-    );
-
-  } finally {
-    saving = false;
-    $('save-button').disabled = false;
-    $('save-button').textContent = 'Сохранить карту';
-  }
-}
-
-    // Удаление карты
+    // Удаление карты из Supabase
     async function handleDeleteCard() {
       if (!currentCardId) return;
 
@@ -722,17 +605,25 @@ async function handleSaveCard() {
         if (!confirmed) return;
 
         try {
-          const cards = await loadCardsFromCloud();
+          const tgUserId = getTelegramUserId();
 
-          const updatedCards = cards.filter(
-            card => String(card.id) !== String(currentCardId)
-          );
+          if (!tgUserId) {
+            const updated = loadLocalCards().filter(
+              card => String(card.id) !== String(currentCardId)
+            );
+            saveLocalCards(updated);
+          } else {
+            const { error } = await supabaseClient
+              .from('personal_cards')
+              .delete()
+              .eq('id', currentCardId)
+              .eq('telegram_user_id', tgUserId);
 
-          await saveCardsToCloud(updatedCards);
+            if (error) throw error;
+          }
 
           closeViewModal();
           await renderCards();
-
         } catch (error) {
           console.error(error);
           showMessage('Не удалось удалить карту.');
@@ -746,7 +637,6 @@ async function handleSaveCard() {
         document.querySelectorAll('.color-dot').forEach(item => {
           item.classList.remove('selected');
         });
-
         dot.classList.add('selected');
         selectedColor = dot.dataset.color;
       });
@@ -770,7 +660,6 @@ async function handleSaveCard() {
 
     // Запуск приложения
     renderCards();
-
   </script>
 
 </body>
