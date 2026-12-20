@@ -21,7 +21,7 @@
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -95,7 +95,7 @@
       gap: 12px;
       overflow-x: auto;
       padding-bottom: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
     }
@@ -166,6 +166,150 @@
       font-size: 11px;
       letter-spacing: 0.06em;
       font-weight: 700;
+    }
+
+    /* Виджет списка покупок под картами */
+    .shop-widget {
+      margin: 0 0 20px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #18181b;
+      color: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .shop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .shop-family-meta {
+      font-size: 11px;
+      color: #a1a1aa;
+      margin-top: 2px;
+    }
+
+    .shop-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .shop-btn-secondary {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 0;
+      background: #27272a;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .shop-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .shop-tab {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 0;
+      background: #27272a;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .shop-tab.active {
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    .shop-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .shop-input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #3f3f46;
+      background: #09090b;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .shop-add-btn {
+      padding: 0 15px;
+      border-radius: 10px;
+      border: 0;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .shop-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #09090b;
+      cursor: pointer;
+    }
+
+    .shop-item__left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .shop-item.done .shop-item__title {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    .shop-badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #27272a;
+      color: #d4d4d8;
+    }
+
+    .shop-clear-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      border-radius: 10px;
+      border: 0;
+      background: #27272a;
+      color: #e4e4e7;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .chips-bar {
@@ -522,7 +666,7 @@
   <div class="app-shell">
     <header class="top-head">
       <h1>Кошелёк &amp; Скидки</h1>
-      <p>Общий каталог карт · Скидки</p>
+      <p>Общий каталог карт · Скидки · Семейный список</p>
     </header>
 
     <button type="button" class="add-banner-btn" id="open-add-banner">
@@ -537,6 +681,40 @@
       <div class="cards-carousel" id="cards-container">
         <div class="empty-box" style="min-width:100%;">Загрузка карт...</div>
       </div>
+    </section>
+
+    <!-- Закреплено строго под картами (до секции акций) -->
+    <section id="shopping-section" class="shop-widget">
+      <div class="shop-head">
+        <div>
+          <strong id="shop-title">🛒 Список покупок: Все</strong>
+          <div class="shop-family-meta" id="shop-family-meta">Семья: подключение...</div>
+        </div>
+        <div class="shop-actions">
+          <button type="button" class="shop-btn-secondary" id="fam-join-btn">Код</button>
+          <button type="button" class="shop-btn-secondary" id="fam-invite-btn">+ Семья</button>
+        </div>
+      </div>
+
+      <div class="shop-tabs" id="shop-store-tabs">
+        <button type="button" class="shop-tab active" data-store="all">Все</button>
+        <button type="button" class="shop-tab" data-store="euroopt">Евроопт</button>
+        <button type="button" class="shop-tab" data-store="santa">Санта</button>
+        <button type="button" class="shop-tab" data-store="sosedi">Соседи</button>
+        <button type="button" class="shop-tab" data-store="mila">Мила</button>
+        <button type="button" class="shop-tab" data-store="korona">Корона</button>
+      </div>
+
+      <form class="shop-form" id="shop-form">
+        <input class="shop-input" id="shop-input" type="text" placeholder="Что купить? (например, молоко)" required>
+        <button type="submit" class="shop-add-btn">+</button>
+      </form>
+
+      <ul class="shop-list" id="shop-list"></ul>
+
+      <button type="button" class="shop-clear-btn" id="shop-clear-done">
+        Очистить купленное
+      </button>
     </section>
 
     <section id="deals-section">
@@ -558,37 +736,6 @@
         <div class="empty-box">Загрузка акций...</div>
       </div>
     </section>
-    <div id="store-shopping-widget" style="margin:16px 0;padding:14px;border-radius:14px;background:#18181b;color:#fff;font-family:system-ui,sans-serif;">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-    <strong id="shop-title">🛒 Список покупок: Все</strong>
-    <button id="fam-invite-btn" type="button" style="padding:6px 10px;border-radius:8px;border:0;background:#27272a;color:#fff;font-size:12px;cursor:pointer;">
-      + Семья
-    </button>
-  </div>
-
-  <div id="shop-store-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-    <button type="button" class="shop-tab" data-store="all" style="padding:5px 10px;border-radius:999px;border:0;background:#22c55e;color:#052e16;font-size:12px;font-weight:700;cursor:pointer;">Все</button>
-    <button type="button" class="shop-tab" data-store="euroopt" style="padding:5px 10px;border-radius:999px;border:0;background:#27272a;color:#fff;font-size:12px;cursor:pointer;">Евроопт</button>
-    <button type="button" class="shop-tab" data-store="santa" style="padding:5px 10px;border-radius:999px;border:0;background:#27272a;color:#fff;font-size:12px;cursor:pointer;">Санта</button>
-    <button type="button" class="shop-tab" data-store="sosedi" style="padding:5px 10px;border-radius:999px;border:0;background:#27272a;color:#fff;font-size:12px;cursor:pointer;">Соседи</button>
-    <button type="button" class="shop-tab" data-store="mila" style="padding:5px 10px;border-radius:999px;border:0;background:#27272a;color:#fff;font-size:12px;cursor:pointer;">Мила</button>
-    <button type="button" class="shop-tab" data-store="korona" style="padding:5px 10px;border-radius:999px;border:0;background:#27272a;color:#fff;font-size:12px;cursor:pointer;">Корона</button>
-  </div>
-
-  <form id="shop-form" style="display:flex;gap:8px;margin-bottom:10px;">
-    <input id="shop-input" type="text" placeholder="Что купить?" required
-      style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:#fff;font-size:14px;" />
-    <button type="submit" style="padding:9px 14px;border-radius:10px;border:0;background:#22c55e;color:#052e16;font-weight:700;cursor:pointer;">
-      +
-    </button>
-  </form>
-
-  <ul id="shop-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;"></ul>
-
-  <button id="shop-clear-done" type="button" style="margin-top:10px;width:100%;padding:8px;border-radius:10px;border:0;background:#27272a;color:#e4e4e7;font-size:12px;cursor:pointer;">
-    Очистить купленное
-  </button>
-</div>
   </div>
 
   <nav class="bottom-nav">
@@ -672,6 +819,9 @@
       tg.expand();
     }
 
+    const BOT_USERNAME = 'Brest01_bot';
+    const ADMIN_TELEGRAM_ID = 0; // <-- замените на ваш Telegram ID из @userinfobot
+
     const SUPABASE_URL = 'https://wgnxpmqsyuixhfqavfwk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OZd9xETXhy11h4nnyxGnqw_KXwP0vKs';
     const supabaseClient = window.supabase?.createClient
@@ -701,15 +851,39 @@
       '#334155': 'slate'
     };
 
+    const STORE_LABELS = {
+      all: 'Все',
+      euroopt: 'Евроопт',
+      santa: 'Санта',
+      sosedi: 'Соседи',
+      mila: 'Мила',
+      korona: 'Корона'
+    };
+
+    const RU_TO_SLUG = {
+      'все': 'all',
+      'евроопт': 'euroopt',
+      'санта': 'santa',
+      'соседи': 'sosedi',
+      'мила': 'mila',
+      'корона': 'korona'
+    };
+
     let selectedColor = '#e53935';
     let currentCardId = null;
     let cardsCache = [];
     let dealsCache = [];
     let activeStoreFilter = 'all';
+    let currentShopStore = 'all';
     let saving = false;
     let html5QrCode = null;
     let scannerRunning = false;
     let qrScriptPromise = null;
+
+    let currentFamilyId = null;
+    let currentFamilyCode = null;
+    let shopDbReady = false;
+    let shopChannel = null;
 
     const $ = id => document.getElementById(id);
 
@@ -763,8 +937,20 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cards)); } catch {}
     }
 
+    function getTelegramUser() {
+      return tg?.initDataUnsafe?.user || null;
+    }
+
     function getTelegramUserId() {
-      return tg?.initDataUnsafe?.user?.id || null;
+      return getTelegramUser()?.id || null;
+    }
+
+    function getShopUserId() {
+      return getTelegramUserId() || 999000111;
+    }
+
+    function getShopUserName() {
+      return getTelegramUser()?.first_name || 'Я';
     }
 
     function showMessage(msg) {
@@ -772,6 +958,23 @@
       else alert(msg);
     }
 
+    function normalizeStore(raw) {
+      if (!raw) return 'all';
+      const lower = String(raw).trim().toLowerCase();
+      return STORE_LABELS[lower] ? lower : (RU_TO_SLUG[lower] || 'all');
+    }
+
+    function setActiveTab(tabName) {
+      const isDeals = tabName === 'deals';
+      $('nav-cards')?.classList.toggle('active', !isDeals);
+      $('nav-deals')?.classList.toggle('active', isDeals);
+
+      $('cards-section')?.classList.toggle('hidden', isDeals);
+      $('shopping-section')?.classList.toggle('hidden', isDeals);
+      $('deals-section')?.classList.toggle('hidden', !isDeals);
+    }
+
+    // --- Карты ---
     async function loadCards() {
       const tgUserId = getTelegramUserId();
       const localFallback = loadLocalCards();
@@ -854,6 +1057,7 @@
       });
     }
 
+    // --- Акции ---
     async function loadDeals() {
       if (!supabaseClient) return;
       try {
@@ -930,6 +1134,221 @@
         .subscribe();
     }
 
+    // --- Семейный список покупок ---
+    function getShopLocalKey() {
+      return `family_shop_${currentFamilyId || getShopUserId()}`;
+    }
+
+    function readShopLocal() {
+      try {
+        const rows = JSON.parse(localStorage.getItem(getShopLocalKey()) || '[]');
+        return Array.isArray(rows) ? rows : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeShopLocal(rows) {
+      try {
+        localStorage.setItem(getShopLocalKey(), JSON.stringify(rows));
+      } catch {}
+    }
+
+    function randomInviteCode() {
+      return Math.random().toString(36).slice(2, 10);
+    }
+
+    function renderShopTabs() {
+      document.querySelectorAll('#shop-store-tabs .shop-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.store === currentShopStore);
+      });
+      if ($('shop-title')) {
+        $('shop-title').textContent = `🛒 Список покупок: ${STORE_LABELS[currentShopStore] || 'Все'}`;
+      }
+    }
+
+    function renderShopItems(rows, warning = '') {
+      const listEl = $('shop-list');
+      if (!listEl) return;
+
+      const warnHtml = warning
+        ? `<li style="color:#fbbf24;font-size:11px;padding:4px 2px;">${escapeHtml(warning)}</li>`
+        : '';
+
+      if (!rows.length) {
+        listEl.innerHTML = `${warnHtml}<li style="color:#a1a1aa;font-size:12px;padding:6px 2px;">Список пуст</li>`;
+        return;
+      }
+
+      listEl.innerHTML = warnHtml + rows.map(item => {
+        const badge = currentShopStore === 'all' && STORE_LABELS[item.store_slug]
+          ? `<span class="shop-badge">${STORE_LABELS[item.store_slug]}</span>`
+          : '';
+        return `
+          <li class="shop-item ${item.is_done ? 'done' : ''}" data-id="${escapeHtml(item.id)}">
+            <span class="shop-item__left">
+              <span>${item.is_done ? '☑' : '☐'}</span>
+              <span class="shop-item__title">${escapeHtml(item.title)}</span>
+              ${badge}
+            </span>
+            <small style="color:#a1a1aa;white-space:nowrap;">${escapeHtml(item.added_by || '')}</small>
+          </li>
+        `;
+      }).join('');
+    }
+
+    async function joinFamilyByCode(code) {
+      if (!supabaseClient || !code) return false;
+      const cleanCode = String(code).trim().toLowerCase();
+      const { data: fam, error } = await supabaseClient
+        .from('families')
+        .select('id,name,invite_code')
+        .eq('invite_code', cleanCode)
+        .maybeSingle();
+
+      if (error || !fam?.id) return false;
+
+      const { error: memErr } = await supabaseClient
+        .from('family_members')
+        .upsert(
+          {
+            telegram_id: getShopUserId(),
+            family_id: fam.id,
+            display_name: getShopUserName()
+          },
+          { onConflict: 'telegram_id' }
+        );
+
+      if (memErr) return false;
+
+      currentFamilyId = fam.id;
+      currentFamilyCode = fam.invite_code;
+      shopDbReady = true;
+      if ($('shop-family-meta')) {
+        $('shop-family-meta').textContent = `Семья: ${fam.name || 'общая'} · код ${fam.invite_code}`;
+      }
+      return true;
+    }
+
+    async function ensureFamily() {
+      if (!supabaseClient) {
+        if ($('shop-family-meta')) $('shop-family-meta').textContent = 'Локальный режим';
+        return;
+      }
+
+      const userId = getShopUserId();
+      const userName = getShopUserName();
+      const startParam = tg?.initDataUnsafe?.start_param || '';
+
+      if (startParam.startsWith('join_')) {
+        const joined = await joinFamilyByCode(startParam.replace('join_', ''));
+        if (joined) return;
+      }
+
+      const { data: member, error: memErr } = await supabaseClient
+        .from('family_members')
+        .select('family_id')
+        .eq('telegram_id', userId)
+        .maybeSingle();
+
+      if (memErr) throw new Error(memErr.message);
+
+      if (member?.family_id) {
+        currentFamilyId = member.family_id;
+        const { data: fam } = await supabaseClient
+          .from('families')
+          .select('name,invite_code')
+          .eq('id', currentFamilyId)
+          .maybeSingle();
+        currentFamilyCode = fam?.invite_code || null;
+        shopDbReady = true;
+        if ($('shop-family-meta')) {
+          $('shop-family-meta').textContent = `Семья: ${fam?.name || 'общая'}${currentFamilyCode ? ` · код ${currentFamilyCode}` : ''}`;
+        }
+        return;
+      }
+
+      const inviteCode = randomInviteCode();
+      const { data: created, error: famErr } = await supabaseClient
+        .from('families')
+        .insert({ name: `Семья ${userName}`, invite_code: inviteCode })
+        .select('id,name,invite_code')
+        .single();
+
+      if (famErr) throw new Error(famErr.message);
+
+      currentFamilyId = created.id;
+      currentFamilyCode = created.invite_code;
+
+      const { error: insErr } = await supabaseClient
+        .from('family_members')
+        .insert({
+          telegram_id: userId,
+          family_id: currentFamilyId,
+          display_name: userName
+        });
+
+      if (insErr) throw new Error(insErr.message);
+      shopDbReady = true;
+      if ($('shop-family-meta')) {
+        $('shop-family-meta').textContent = `Семья: ${created.name} · код ${created.invite_code}`;
+      }
+    }
+
+    async function loadShopItems() {
+      if (!shopDbReady || !currentFamilyId || !supabaseClient) {
+        const local = readShopLocal().filter(x => currentShopStore === 'all' || x.store_slug === currentShopStore);
+        renderShopItems(local, 'Локальный режим (проверьте таблицы/RLS в Supabase)');
+        return;
+      }
+
+      let query = supabaseClient
+        .from('shopping_list_items')
+        .select('*')
+        .eq('family_id', currentFamilyId)
+        .order('is_done', { ascending: true })
+        .order('created_at', { ascending: false });
+
+      if (currentShopStore !== 'all') {
+        query = query.eq('store_slug', currentShopStore);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        const local = readShopLocal().filter(x => currentShopStore === 'all' || x.store_slug === currentShopStore);
+        renderShopItems(local, `Supabase: ${error.message}`);
+        return;
+      }
+
+      renderShopItems(data || []);
+    }
+
+    function subscribeRealtimeShop() {
+      if (!supabaseClient?.channel || !shopDbReady || !currentFamilyId) return;
+      if (shopChannel) supabaseClient.removeChannel(shopChannel);
+
+      shopChannel = supabaseClient
+        .channel(`shop-family-${currentFamilyId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'shopping_list_items',
+            filter: `family_id=eq.${currentFamilyId}`
+          },
+          () => loadShopItems()
+        )
+        .subscribe();
+    }
+
+    async function setShopStore(nextStore) {
+      currentShopStore = normalizeStore(nextStore);
+      renderShopTabs();
+      await loadShopItems();
+    }
+
+    // --- Сканер и модалки карт ---
     async function ensureQrScript() {
       if (window.Html5Qrcode) return;
       if (qrScriptPromise) return qrScriptPromise;
@@ -1057,370 +1476,215 @@
       }
     }
 
-    document.querySelectorAll('.color-dot').forEach(dot => {
-      dot.addEventListener('click', () => {
-        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
-        dot.classList.add('selected');
-        selectedColor = dot.dataset.color;
+    // --- Аналитика bot_users + онлайн ---
+    function initAnalytics() {
+      const tgUser = getTelegramUser();
+      if (!supabaseClient || !tgUser?.id) return;
+
+      async function pingOnline() {
+        await supabaseClient.from('bot_users').upsert(
+          {
+            telegram_id: tgUser.id,
+            username: tgUser.username || null,
+            first_name: tgUser.first_name || null,
+            last_name: tgUser.last_name || null,
+            language_code: tgUser.language_code || null,
+            last_seen_at: new Date().toISOString()
+          },
+          { onConflict: 'telegram_id' }
+        );
+      }
+
+      pingOnline();
+      setInterval(pingOnline, 45000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pingOnline();
       });
+
+      if (tgUser.id === ADMIN_TELEGRAM_ID) {
+        const badge = document.createElement('div');
+        badge.style.cssText =
+          'position:fixed;bottom:76px;right:12px;background:#111;color:#fff;padding:6px 12px;border-radius:999px;font-size:12px;z-index:9999;opacity:0.92;cursor:pointer;';
+        badge.textContent = '👥 ...';
+        document.body.appendChild(badge);
+
+        async function updateAdminStats() {
+          const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+          const { count: total } = await supabaseClient
+            .from('bot_users')
+            .select('*', { count: 'exact', head: true });
+          const { count: online } = await supabaseClient
+            .from('bot_users')
+            .select('*', { count: 'exact', head: true })
+            .gte('last_seen_at', twoMinAgo);
+
+          badge.textContent = `👥 ${total ?? 0} | 🟢 ${online ?? 0} онлайн`;
+        }
+
+        updateAdminStats();
+        setInterval(updateAdminStats, 30000);
+        badge.addEventListener('click', updateAdminStats);
+      }
+    }
+
+    // --- События ---
+    $('open-add-banner')?.addEventListener('click', openAddModal);
+    $('nav-add')?.addEventListener('click', openAddModal);
+    $('close-add')?.addEventListener('click', closeAddModal);
+    $('close-view')?.addEventListener('click', closeViewModal);
+    $('save-button')?.addEventListener('click', handleSaveCard);
+    $('delete-button')?.addEventListener('click', handleDeleteCard);
+    $('scan-button')?.addEventListener('click', startScanner);
+    $('stop-scan-button')?.addEventListener('click', stopScanner);
+
+    $('nav-cards')?.addEventListener('click', () => setActiveTab('cards'));
+    $('nav-deals')?.addEventListener('click', () => setActiveTab('deals'));
+
+    $('color-picker')?.addEventListener('click', e => {
+      const dot = e.target.closest('.color-dot');
+      if (!dot) return;
+      document.querySelectorAll('#color-picker .color-dot').forEach(d => d.classList.remove('selected'));
+      dot.classList.add('selected');
+      selectedColor = dot.dataset.color;
     });
 
-    $('store-chips').addEventListener('click', e => {
+    $('store-chips')?.addEventListener('click', e => {
       const btn = e.target.closest('.chip-btn');
       if (!btn) return;
-      document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#store-chips .chip-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeStoreFilter = btn.dataset.store;
       renderDealsUI();
+      setShopStore(btn.dataset.store);
     });
 
-    $('nav-cards').addEventListener('click', () => {
-      $('nav-cards').classList.add('active');
-      $('nav-deals').classList.remove('active');
-      $('cards-section').classList.remove('hidden');
-      $('deals-section').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('shop-store-tabs')?.addEventListener('click', e => {
+      const btn = e.target.closest('.shop-tab');
+      if (!btn) return;
+      setShopStore(btn.dataset.store);
     });
 
-    $('nav-deals').addEventListener('click', () => {
-      $('nav-deals').classList.add('active');
-      $('nav-cards').classList.remove('active');
-      $('deals-section').scrollIntoView({ behavior: 'smooth' });
-    });
+    $('shop-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const inputEl = $('shop-input');
+      const title = inputEl.value.trim();
+      if (!title) return;
 
-    $('open-add-banner').addEventListener('click', openAddModal);
-    $('nav-add').addEventListener('click', openAddModal);
-    $('close-add').addEventListener('click', closeAddModal);
-    $('close-view').addEventListener('click', closeViewModal);
-    $('scan-button').addEventListener('click', startScanner);
-    $('stop-scan-button').addEventListener('click', stopScanner);
-    $('save-button').addEventListener('click', handleSaveCard);
-    $('delete-button').addEventListener('click', handleDeleteCard);
+      const storeToSave = currentShopStore === 'all' ? 'santa' : currentShopStore;
+      inputEl.value = '';
 
-    $('add-modal').addEventListener('click', e => { if (e.target === $('add-modal')) closeAddModal(); });
-    $('view-modal').addEventListener('click', e => { if (e.target === $('view-modal')) closeViewModal(); });
-
-    (async function init() {
-      cardsCache = await loadCards();
-      renderCardsUI();
-      await loadDeals();
-      subscribeRealtimeDeals();
-    })();
-  </script>
-  <script>
-  (function () {
-    // 1. Укажите ваш Telegram ID (можно узнать у @userinfobot),
-    // чтобы плашку со статистикой видели только вы
-    const ADMIN_TELEGRAM_ID = 0; // <-- замените 0 на ваш ID
-
-    // Проверяем, что клиент Supabase уже создан выше в index.html
-    // (если ваша переменная называется иначе, например supabaseClient, замените здесь)
-    const sb = window.supabaseClient || window.supabase;
-    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-
-    if (!sb || !tgUser?.id) return;
-
-    // 2. Отправляем "я онлайн" при входе и каждые 45 секунд
-    async function pingOnline() {
-      await sb.from('bot_users').upsert(
-        {
-          telegram_id: tgUser.id,
-          username: tgUser.username || null,
-          first_name: tgUser.first_name || null,
-          last_name: tgUser.last_name || null,
-          language_code: tgUser.language_code || null,
-          last_seen_at: new Date().toISOString(),
-        },
-        { onConflict: 'telegram_id' }
-      );
-    }
-
-    pingOnline();
-    setInterval(pingOnline, 45000);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') pingOnline();
-    });
-
-    // 3. Скрытая плашка для админа (только для вас)
-    if (tgUser.id === ADMIN_TELEGRAM_ID) {
-      const badge = document.createElement('div');
-      badge.style.cssText =
-        'position:fixed;bottom:12px;right:12px;background:#111;color:#fff;padding:6px 12px;border-radius:999px;font-size:12px;z-index:9999;opacity:0.9;cursor:pointer;';
-      badge.textContent = '👥 ...';
-      document.body.appendChild(badge);
-
-      async function updateAdminStats() {
-        const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-        const { count: total } = await sb
-          .from('bot_users')
-          .select('*', { count: 'exact', head: true });
-        const { count: online } = await sb
-          .from('bot_users')
-          .select('*', { count: 'exact', head: true })
-          .gte('last_seen_at', twoMinAgo);
-
-        badge.textContent = `👥 ${total ?? 0} | 🟢 ${online ?? 0} онлайн`;
+      if (!shopDbReady || !currentFamilyId) {
+        try { await ensureFamily(); } catch {}
       }
 
-      updateAdminStats();
-      setInterval(updateAdminStats, 30000);
-      badge.addEventListener('click', updateAdminStats);
-    }
-  })();
-</script>
-  <script>
-  (function () {
-    const BOT_USERNAME = 'ВАШ_БОТ_USERNAME'; // без @
-    const STORE_LABELS = {
-      all: 'Все',
-      euroopt: 'Евроопт',
-      santa: 'Санта',
-      sosedi: 'Соседи',
-      mila: 'Мила',
-      korona: 'Корона',
-    };
-    const RU_TO_SLUG = {
-      'все': 'all',
-      'евроопт': 'euroopt',
-      'санта': 'santa',
-      'соседи': 'sosedi',
-      'мила': 'mila',
-      'корона': 'korona',
-    };
-
-    const sb = window.supabaseClient || window.supabase;
-    const tg = window.Telegram?.WebApp;
-    const tgUser = tg?.initDataUnsafe?.user;
-
-    const titleEl = document.getElementById('shop-title');
-    const tabsEl = document.getElementById('shop-store-tabs');
-    const listEl = document.getElementById('shop-list');
-    const formEl = document.getElementById('shop-form');
-    const inputEl = document.getElementById('shop-input');
-    const clearBtn = document.getElementById('shop-clear-done');
-    const inviteBtn = document.getElementById('fam-invite-btn');
-
-    if (!sb || !listEl || !formEl) return;
-
-    const userId = tgUser?.id || 999000111;
-    const userName = tgUser?.first_name || 'Гость';
-    let currentStore = 'all';
-    let currentFamilyId = null;
-    let channel = null;
-
-    function normalizeStore(raw) {
-      if (!raw) return 'all';
-      const lower = String(raw).trim().toLowerCase();
-      if (STORE_LABELS[lower]) return lower;
-      return RU_TO_SLUG[lower] || 'all';
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    function randomCode() {
-      return Math.random().toString(36).slice(2, 10);
-    }
-
-    function renderTabs() {
-      if (!tabsEl) return;
-      tabsEl.querySelectorAll('.shop-tab').forEach((btn) => {
-        const active = btn.dataset.store === currentStore;
-        btn.style.background = active ? '#22c55e' : '#27272a';
-        btn.style.color = active ? '#052e16' : '#fff';
-        btn.style.fontWeight = active ? '700' : '400';
-      });
-      if (titleEl) {
-        titleEl.textContent = `🛒 Список покупок: ${STORE_LABELS[currentStore] || currentStore}`;
-      }
-    }
-
-    async function ensureFamily() {
-      const startParam = tg?.initDataUnsafe?.start_param || '';
-      if (startParam.startsWith('join_')) {
-        const code = startParam.replace('join_', '');
-        const { data: fam } = await sb
-          .from('families')
-          .select('id')
-          .eq('invite_code', code)
-          .maybeSingle();
-
-        if (fam?.id) {
-          await sb.from('family_members').upsert(
-            { telegram_id: userId, family_id: fam.id, display_name: userName },
-            { onConflict: 'telegram_id' }
-          );
-          currentFamilyId = fam.id;
+      if (shopDbReady && currentFamilyId && supabaseClient) {
+        const { error } = await supabaseClient.from('shopping_list_items').insert({
+          family_id: currentFamilyId,
+          store_slug: storeToSave,
+          title,
+          added_by: getShopUserName()
+        });
+        if (!error) {
+          await loadShopItems();
           return;
         }
       }
 
-      const { data: member } = await sb
-        .from('family_members')
-        .select('family_id')
-        .eq('telegram_id', userId)
-        .maybeSingle();
-
-      if (member?.family_id) {
-        currentFamilyId = member.family_id;
-        return;
-      }
-
-      const { data: created } = await sb
-        .from('families')
-        .insert({ name: `Семья ${userName}`, invite_code: randomCode() })
-        .select('id')
-        .single();
-
-      currentFamilyId = created.id;
-      await sb.from('family_members').insert({
-        telegram_id: userId,
-        family_id: currentFamilyId,
-        display_name: userName,
-      });
-    }
-
-    async function loadItems() {
-      if (!currentFamilyId) return;
-      let query = sb
-        .from('shopping_list_items')
-        .select('*')
-        .eq('family_id', currentFamilyId)
-        .order('is_done', { ascending: true })
-        .order('created_at', { ascending: false });
-
-      if (currentStore !== 'all') {
-        query = query.eq('store_slug', currentStore);
-      }
-
-      const { data, error } = await query;
-      if (error) {
-        listEl.innerHTML = `<li style="color:#f87171;font-size:12px;">Ошибка загрузки: ${escapeHtml(error.message)}</li>`;
-        return;
-      }
-
-      const rows = data || [];
-      if (!rows.length) {
-        listEl.innerHTML = `<li style="color:#a1a1aa;font-size:12px;padding:6px 2px;">Список пуст</li>`;
-        return;
-      }
-
-      listEl.innerHTML = rows
-        .map((item) => {
-          const badge = currentStore === 'all' && STORE_LABELS[item.store_slug]
-            ? `<span style="font-size:11px;padding:2px 6px;border-radius:6px;background:#27272a;color:#d4d4d8;">${STORE_LABELS[item.store_slug]}</span>`
-            : '';
-          return `
-            <li data-id="${item.id}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:#09090b;cursor:pointer;">
-              <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-decoration:${item.is_done ? 'line-through' : 'none'};opacity:${item.is_done ? '0.55' : '1'};">
-                <span>${item.is_done ? '☑' : '☐'} ${escapeHtml(item.title)}</span>
-                ${badge}
-              </span>
-              <small style="color:#a1a1aa;white-space:nowrap;">${escapeHtml(item.added_by || '')}</small>
-            </li>`;
-        })
-        .join('');
-    }
-
-    async function setStore(nextStore) {
-      currentStore = normalizeStore(nextStore);
-      renderTabs();
-      await loadItems();
-    }
-
-    tabsEl?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.shop-tab');
-      if (!btn) return;
-      setStore(btn.dataset.store);
-    });
-
-    // Синхронизация с чипами магазинов в #store-chips
-    document.getElementById('store-chips')?.addEventListener('click', (e) => {
-      const chip = e.target.closest('.chip-btn');
-      if (!chip) return;
-      setStore(chip.dataset.store);
-    });
-
-    formEl.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const title = inputEl.value.trim();
-      if (!title || !currentFamilyId) return;
-
-      const storeToSave = currentStore === 'all' ? 'santa' : currentStore;
-      await sb.from('shopping_list_items').insert({
+      const items = readShopLocal();
+      items.unshift({
+        id: 'loc_' + Date.now(),
         family_id: currentFamilyId,
         store_slug: storeToSave,
         title,
-        added_by: userName,
+        is_done: false,
+        added_by: getShopUserName()
       });
-
-      inputEl.value = '';
-      await loadItems();
+      writeShopLocal(items);
+      await loadShopItems();
     });
 
-    listEl.addEventListener('click', async (e) => {
-      const li = e.target.closest('li[data-id]');
+    $('shop-list')?.addEventListener('click', async e => {
+      const li = e.target.closest('.shop-item[data-id]');
       if (!li) return;
       const id = li.dataset.id;
-      const isDone = li.textContent.trim().startsWith('☑');
 
-      await sb.from('shopping_list_items').update({ is_done: !isDone }).eq('id', id);
-      await loadItems();
-    });
-
-    clearBtn?.addEventListener('click', async () => {
-      if (!currentFamilyId) return;
-      let del = sb
-        .from('shopping_list_items')
-        .delete()
-        .eq('family_id', currentFamilyId)
-        .eq('is_done', true);
-
-      if (currentStore !== 'all') {
-        del = del.eq('store_slug', currentStore);
+      if (String(id).startsWith('loc_')) {
+        const items = readShopLocal().map(x => x.id === id ? { ...x, is_done: !x.is_done } : x);
+        writeShopLocal(items);
+        await loadShopItems();
+        return;
       }
-      await del;
-      await loadItems();
+
+      const isDone = li.classList.contains('done');
+      if (supabaseClient) {
+        await supabaseClient.from('shopping_list_items').update({ is_done: !isDone }).eq('id', id);
+      }
+      await loadShopItems();
     });
 
-    inviteBtn?.addEventListener('click', async () => {
-      if (!currentFamilyId) return;
-      const { data: fam } = await sb
+    $('shop-clear-done')?.addEventListener('click', async () => {
+      const local = readShopLocal().filter(x => !x.is_done || (currentShopStore !== 'all' && x.store_slug !== currentShopStore));
+      writeShopLocal(local);
+
+      if (shopDbReady && currentFamilyId && supabaseClient) {
+        let del = supabaseClient.from('shopping_list_items').delete().eq('family_id', currentFamilyId).eq('is_done', true);
+        if (currentShopStore !== 'all') del = del.eq('store_slug', currentShopStore);
+        await del;
+      }
+      await loadShopItems();
+    });
+
+    $('fam-invite-btn')?.addEventListener('click', async () => {
+      if (!shopDbReady || !currentFamilyId || !supabaseClient) {
+        showMessage('Сначала проверьте подключение к Supabase (таблицы families / family_members).');
+        return;
+      }
+      const { data: fam } = await supabaseClient
         .from('families')
         .select('invite_code')
         .eq('id', currentFamilyId)
         .single();
 
-      const link = `https://t.me/${Brest01_bot}?startapp=join_${fam.invite_code}`;
-      navigator.clipboard?.writeText(link);
-      alert(`Ссылка для семьи скопирована:\n${link}`);
+      const code = fam?.invite_code || currentFamilyCode;
+      if (!code) return;
+
+      const link = `https://t.me/${BOT_USERNAME}?startapp=join_${code}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      showMessage(`Ссылка для семьи скопирована:\n${link}\n\nКод: ${code}`);
     });
 
-    (async () => {
-      renderTabs();
-      await ensureFamily();
-      await loadItems();
+    $('fam-join-btn')?.addEventListener('click', async () => {
+      const raw = prompt('Введите код семьи (или ссылку вида join_xxxxxxxx):');
+      if (!raw) return;
+      const code = raw.replace(/^.*join_/, '').trim();
+      const ok = await joinFamilyByCode(code);
+      if (ok) {
+        subscribeRealtimeShop();
+        await loadShopItems();
+        showMessage('Вы вошли в семью.');
+      } else {
+        showMessage('Код семьи не найден.');
+      }
+    });
 
-      if (channel) sb.removeChannel(channel);
-      channel = sb
-        .channel(`shop-all-${currentFamilyId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'shopping_list_items',
-            filter: `family_id=eq.${currentFamilyId}`,
-          },
-          () => loadItems()
-        )
-        .subscribe();
+    // --- Старт ---
+    (async () => {
+      renderShopTabs();
+      cardsCache = await loadCards();
+      renderCardsUI();
+      await loadDeals();
+      subscribeRealtimeDeals();
+
+      try {
+        await ensureFamily();
+      } catch (err) {
+        console.warn('Family init error:', err);
+      }
+      await loadShopItems();
+      subscribeRealtimeShop();
+
+      initAnalytics();
     })();
-  })();
-</script>
+  </script>
 </body>
 </html>
