@@ -278,63 +278,64 @@
       max-width: 100%;
       height: auto;
     }
+
     .bank-card {
-    width: 100%;
-    text-align: left;
-    border: 0;
-    border-radius: 20px;
-    padding: 18px 20px;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    cursor: pointer;
-    background:
-      radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.24), transparent 44%),
-      linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
-    box-shadow:
-      0 12px 26px rgba(0, 0, 0, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.24);
-    transition: transform 0.14s ease, box-shadow 0.14s ease;
-  }
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-radius: 20px;
+      padding: 18px 20px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      cursor: pointer;
+      background:
+        radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.24), transparent 44%),
+        linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
+      box-shadow:
+        0 12px 26px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
 
-  .bank-card:active {
-    transform: scale(0.98);
-  }
+    .bank-card:active {
+      transform: scale(0.98);
+    }
 
-  .bank-card__top,
-  .bank-card__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+    .bank-card__top,
+    .bank-card__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
 
-  .bank-card__title {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
+    .bank-card__title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
 
-  .bank-card__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px 8px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(6px);
-  }
+    .bank-card__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+    }
 
-  .bank-card__number {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 16px;
-    letter-spacing: 0.08em;
-  }
+    .bank-card__number {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+    }
 
-  .bank-card__footer {
-    font-size: 13px;
-    opacity: 0.82;
-  }
+    .bank-card__footer {
+      font-size: 13px;
+      opacity: 0.82;
+    }
   </style>
 </head>
 
@@ -424,46 +425,47 @@
     let currentCardId = null;
     let cardsCache = [];
     let saving = false;
-const THEMES = {
-  green:  { c1: '#4eb362', c2: '#246b39' },
-  blue:   { c1: '#4c95ec', c2: '#2358a8' },
-  red:    { c1: '#f05a5b', c2: '#a82328' },
-  gold:   { c1: '#f5b041', c2: '#b86b11' },
-  purple: { c1: '#8b5cf6', c2: '#4c1d95' },
-  slate:  { c1: '#64748b', c2: '#334155' }
-};
 
-const ICONS = {
-  chip: `<svg width="26" height="18" viewBox="0 0 26 18" fill="none">
-           <rect x="1" y="1" width="24" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/>
-           <path d="M8 1V17M18 1V17M1 9H8M18 9H25" stroke="currentColor" stroke-width="1.2"/>
-         </svg>`,
-  barcode: `<svg width="24" height="18" viewBox="0 0 24 18" fill="none">
-              <path d="M2 2V16M5 2V16M9 2V16M11 2V16M15 2V16M18 2V16M22 2V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>`
-};
+    const THEMES = {
+      green:  { c1: '#4eb362', c2: '#246b39' },
+      blue:   { c1: '#4c95ec', c2: '#2358a8' },
+      red:    { c1: '#f05a5b', c2: '#a82328' },
+      gold:   { c1: '#f5b041', c2: '#b86b11' },
+      purple: { c1: '#8b5cf6', c2: '#4c1d95' },
+      slate:  { c1: '#64748b', c2: '#334155' }
+    };
 
-function renderBankCard(card) {
-  const palette = THEMES[card.theme] || THEMES.slate;
-  const iconSvg = ICONS[card.icon_key] || ICONS.chip;
-  const code = card.code || card.number || '';
+    const ICONS = {
+      chip: `<svg width="26" height="18" viewBox="0 0 26 18" fill="none">
+               <rect x="1" y="1" width="24" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/>
+               <path d="M8 1V17M18 1V17M1 9H8M18 9H25" stroke="currentColor" stroke-width="1.2"/>
+             </svg>`,
+      barcode: `<svg width="24" height="18" viewBox="0 0 24 18" fill="none">
+                  <path d="M2 2V16M5 2V16M9 2V16M11 2V16M15 2V16M18 2V16M22 2V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>`
+    };
 
-  return `
-    <button
-      type="button"
-      class="bank-card"
-      style="--c1: ${palette.c1}; --c2: ${palette.c2};"
-      onclick="openBarcode('${String(code).replace(/'/g, "\\'")}')"
-    >
-      <div class="bank-card__top">
-        <span class="bank-card__title">${card.name}</span>
-        <span class="bank-card__badge" aria-hidden="true">${iconSvg}</span>
-      </div>
-      <div class="bank-card__number">${code}</div>
-      <div class="bank-card__footer">Нажмите, чтобы открыть штрихкод</div>
-    </button>
-  `;
-}
+    function renderBankCard(card) {
+      const palette = THEMES[card.theme] || THEMES.slate;
+      const iconSvg = ICONS[card.icon_key] || ICONS.chip;
+      const code = card.code || card.number || '';
+
+      return `
+        <button
+          type="button"
+          class="bank-card"
+          style="--c1: ${palette.c1}; --c2: ${palette.c2};"
+        >
+          <div class="bank-card__top">
+            <span class="bank-card__title">${card.name}</span>
+            <span class="bank-card__badge" aria-hidden="true">${iconSvg}</span>
+          </div>
+          <div class="bank-card__number">${code}</div>
+          <div class="bank-card__footer">Нажмите, чтобы открыть штрихкод</div>
+        </button>
+      `;
+    }
+
     const $ = id => document.getElementById(id);
 
     function showMessage(message) {
@@ -505,78 +507,78 @@ function renderBankCard(card) {
     }
 
     // Загрузка карт из Supabase
-async function loadCardsFromCloud() {
-  const tgUserId = getTelegramUserId();
-  const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').trim();
+    async function loadCardsFromCloud() {
+      const tgUserId = getTelegramUserId();
+      const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').trim();
 
-  let commonData = [];
-  let personalData = [];
+      let commonData = [];
+      let personalData = [];
 
-  try {
-    const { data, error } = await supabaseClient
-      .from('common_cards')
-      .select('id, name, code, color, theme, icon_key')
-      .order('name', { ascending: true });
+      try {
+        const { data, error } = await supabaseClient
+          .from('common_cards')
+          .select('id, name, code, color, theme, icon_key')
+          .order('name', { ascending: true });
 
-    if (error) {
-      console.error('Ошибка загрузки common_cards:', error);
-    } else {
-      commonData = data || [];
-    }
-  } catch (err) {
-    console.error('Сбой запроса common_cards:', err);
-  }
-
-  if (tgUserId) {
-    try {
-      const { data, error } = await supabaseClient
-        .from('personal_cards')
-        .select('id, name, code, color, theme, icon_key, telegram_user_id')
-        .eq('telegram_user_id', tgUserId)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Ошибка загрузки personal_cards:', error);
-      } else {
-        personalData = data || [];
+        if (error) {
+          console.error('Ошибка загрузки common_cards:', error);
+        } else {
+          commonData = data || [];
+        }
+      } catch (err) {
+        console.error('Сбой запроса common_cards:', err);
       }
-    } catch (err) {
-      console.error('Сбой запроса personal_cards:', err);
+
+      if (tgUserId) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('personal_cards')
+            .select('id, name, code, color, theme, icon_key, telegram_user_id')
+            .eq('telegram_user_id', tgUserId)
+            .order('created_at', { ascending: false });
+
+          if (error) {
+            console.error('Ошибка загрузки personal_cards:', error);
+          } else {
+            personalData = data || [];
+          }
+        } catch (err) {
+          console.error('Сбой запроса personal_cards:', err);
+        }
+      }
+
+      if (!commonData.length && !personalData.length && !tgUserId) {
+        return loadLocalCards();
+      }
+
+      const commonCards = commonData.map((card) => ({
+        ...card,
+        isCommon: true,
+      }));
+
+      const seenCodes = new Set(
+        commonCards
+          .map((card) => normalizeCode(card.code))
+          .filter(Boolean)
+      );
+
+      const personalCards = personalData
+        .filter((card) => {
+          const normCode = normalizeCode(card.code);
+          if (!normCode) return true;
+          if (seenCodes.has(normCode)) return false;
+          seenCodes.add(normCode);
+          return true;
+        })
+        .map((card) => ({
+          ...card,
+          isCommon: false,
+        }));
+
+      const cards = [...commonCards, ...personalCards];
+      saveLocalCards(cards);
+      return cards;
     }
-  }
-
-  if (!commonData.length && !personalData.length && !tgUserId) {
-    return loadLocalCards();
-  }
-
-  const commonCards = commonData.map((card) => ({
-    ...card,
-    isCommon: true,
-  }));
-
-  const seenCodes = new Set(
-    commonCards
-      .map((card) => normalizeCode(card.code))
-      .filter(Boolean)
-  );
-
-  const personalCards = personalData
-    .filter((card) => {
-      const normCode = normalizeCode(card.code);
-      if (!normCode) return true;
-      if (seenCodes.has(normCode)) return false;
-      seenCodes.add(normCode);
-      return true;
-    })
-    .map((card) => ({
-      ...card,
-      isCommon: false,
-    }));
-
-  const cards = [...commonCards, ...personalCards];
-  saveLocalCards(cards);
-  return cards;
-}
 
     // Отображение карт
     async function renderCards() {
@@ -599,14 +601,14 @@ async function loadCardsFromCloud() {
         }
 
         cardsCache.forEach(card => {
-  container.insertAdjacentHTML('beforeend', renderBankCard(card));
-  const cardEl = container.lastElementChild;
-  if (cardEl) {
-    cardEl.addEventListener('click', () => openViewModal(card));
-  }
-});
+          container.insertAdjacentHTML('beforeend', renderBankCard(card));
+          const cardEl = container.lastElementChild;
+          if (cardEl) {
+            cardEl.addEventListener('click', () => openViewModal(card));
+          }
+        });
       } catch (error) {
-        console.error(error);
+        console.error('renderCards error:', error);
         showMessage('Не удалось загрузить карты.');
       }
     }
@@ -621,11 +623,9 @@ async function loadCardsFromCloud() {
 
     function openViewModal(card) {
       currentCardId = card.id;
-     
-  
-  tg?.HapticFeedback?.impactOccurred('light');
-  $('view-card-title').textContent = card.name;
-      
+
+      tg?.HapticFeedback?.impactOccurred('light');
+      $('view-card-title').textContent = card.name;
 
       const barcode = $('barcode-svg');
       barcode.innerHTML = '';
@@ -650,18 +650,20 @@ async function loadCardsFromCloud() {
         return;
       }
 
-      
-    const cardsCache = typeof loadLocalCards === 'function' ? loadLocalCards() : [];
-  const activeCard = cardsCache.find(c => String(c.id) === String(currentCardId));
-  const deleteBtn = $('delete-button');
+      const sourceCards = cardsCache.length ? cardsCache : loadLocalCards();
+      const activeCard = card?.isCommon !== undefined
+        ? card
+        : sourceCards.find(c => String(c.id) === String(currentCardId));
+      const deleteBtn = $('delete-button');
 
-  if (deleteBtn) {
-    const isCommon = Boolean(activeCard?.isCommon);
-    deleteBtn.style.display = isCommon ? 'none' : '';
-    deleteBtn.disabled = isCommon;
-  }
+      if (deleteBtn) {
+        const isCommon = Boolean(activeCard?.isCommon);
+        deleteBtn.style.display = isCommon ? 'none' : '';
+        deleteBtn.disabled = isCommon;
+      }
 
-  $('view-modal').classList.add('active');}
+      $('view-modal').classList.add('active');
+    }
 
     function closeViewModal() {
       currentCardId = null;
@@ -745,47 +747,42 @@ async function loadCardsFromCloud() {
 
     // Удаление карты из Supabase
     async function handleDeleteCard() {
-  if (!currentCardId) return;
+      if (!currentCardId) return;
 
-  const localCards = typeof loadLocalCards === 'function' ? loadLocalCards() : [];
-  const currentCard = localCards.find((card) => String(card.id) === String(currentCardId));
+      const sourceCards = cardsCache.length ? cardsCache : loadLocalCards();
+      const currentCard = sourceCards.find((card) => String(card.id) === String(currentCardId));
 
-  if (currentCard?.isCommon) {
-    if (typeof showMessage === 'function') {
-      showMessage('Общую карту удалить нельзя.');
-    }
-    return;
-  }
-
-  confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
-    if (!confirmed) return;
-
-    try {
-      const tgUserId = getTelegramUserId();
-
-      if (!tgUserId) {
-        const updated = loadLocalCards().filter(
-          card => String(card.id) !== String(currentCardId)
-        );
-        saveLocalCards(updated);
-      } else {
-        const { error } = await supabaseClient
-          .from('personal_cards')
-          .delete()
-          .eq('id', currentCardId)
-          .eq('telegram_user_id', tgUserId);
-
-        if (error) throw error;
+      if (currentCard?.isCommon) {
+        if (typeof showMessage === 'function') {
+          showMessage('Общую карту удалить нельзя.');
+        }
+        return;
       }
 
-      closeViewModal();
-      await renderCards();
-    } catch (error) {
-      console.error(error);
-      showMessage('Не удалось удалить карту.');
-    }
-  });
-} catch (error) {
+      confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
+        if (!confirmed) return;
+
+        try {
+          const tgUserId = getTelegramUserId();
+
+          if (!tgUserId) {
+            const updated = loadLocalCards().filter(
+              card => String(card.id) !== String(currentCardId)
+            );
+            saveLocalCards(updated);
+          } else {
+            const { error } = await supabaseClient
+              .from('personal_cards')
+              .delete()
+              .eq('id', currentCardId)
+              .eq('telegram_user_id', tgUserId);
+
+            if (error) throw error;
+          }
+
+          closeViewModal();
+          await renderCards();
+        } catch (error) {
           console.error(error);
           showMessage('Не удалось удалить карту.');
         }
