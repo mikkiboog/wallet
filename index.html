@@ -505,13 +505,30 @@ function renderBankCard(card) {
     }
 
     // Загрузка карт из Supabase
-    async function loadCardsFromCloud() {
-      const tgUserId = getTelegramUserId();
+async function loadCardsFromCloud() {
+  const tgUserId = getTelegramUserId();
+  const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').trim();
 
-      if (!tgUserId) {
-        return loadLocalCards();
-      }
+  let commonData = [];
+  let personalData = [];
 
+  try {
+    const { data, error } = await supabaseClient
+      .from('common_cards')
+      .select('id, name, code, color, theme, icon_key')
+      .order('name', { ascending: true });
+
+    if (error) {
+      console.error('Ошибка загрузки common_cards:', error);
+    } else {
+      commonData = data || [];
+    }
+  } catch (err) {
+    console.error('Сбой запроса common_cards:', err);
+  }
+
+  if (tgUserId) {
+    try {
       const { data, error } = await supabaseClient
         .from('personal_cards')
         .select('id, name, code, color, theme, icon_key, telegram_user_id')
@@ -519,14 +536,47 @@ function renderBankCard(card) {
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Ошибка загрузки из Supabase:', error);
-        return loadLocalCards();
+        console.error('Ошибка загрузки personal_cards:', error);
+      } else {
+        personalData = data || [];
       }
-
-      const cards = data || [];
-      saveLocalCards(cards);
-      return cards;
+    } catch (err) {
+      console.error('Сбой запроса personal_cards:', err);
     }
+  }
+
+  if (!commonData.length && !personalData.length && !tgUserId) {
+    return loadLocalCards();
+  }
+
+  const commonCards = commonData.map((card) => ({
+    ...card,
+    isCommon: true,
+  }));
+
+  const seenCodes = new Set(
+    commonCards
+      .map((card) => normalizeCode(card.code))
+      .filter(Boolean)
+  );
+
+  const personalCards = personalData
+    .filter((card) => {
+      const normCode = normalizeCode(card.code);
+      if (!normCode) return true;
+      if (seenCodes.has(normCode)) return false;
+      seenCodes.add(normCode);
+      return true;
+    })
+    .map((card) => ({
+      ...card,
+      isCommon: false,
+    }));
+
+  const cards = [...commonCards, ...personalCards];
+  saveLocalCards(cards);
+  return cards;
+}
 
     // Отображение карт
     async function renderCards() {
