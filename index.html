@@ -735,32 +735,47 @@ async function loadCardsFromCloud() {
 
     // Удаление карты из Supabase
     async function handleDeleteCard() {
-      if (!currentCardId) return;
+  if (!currentCardId) return;
 
-      confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
-        if (!confirmed) return;
+  const localCards = typeof loadLocalCards === 'function' ? loadLocalCards() : [];
+  const currentCard = localCards.find((card) => String(card.id) === String(currentCardId));
 
-        try {
-          const tgUserId = getTelegramUserId();
+  if (currentCard?.isCommon) {
+    if (typeof showMessage === 'function') {
+      showMessage('Общую карту удалить нельзя.');
+    }
+    return;
+  }
 
-          if (!tgUserId) {
-            const updated = loadLocalCards().filter(
-              card => String(card.id) !== String(currentCardId)
-            );
-            saveLocalCards(updated);
-          } else {
-            const { error } = await supabaseClient
-              .from('personal_cards')
-              .delete()
-              .eq('id', currentCardId)
-              .eq('telegram_user_id', tgUserId);
+  confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
+    if (!confirmed) return;
 
-            if (error) throw error;
-          }
+    try {
+      const tgUserId = getTelegramUserId();
 
-          closeViewModal();
-          await renderCards();
-        } catch (error) {
+      if (!tgUserId) {
+        const updated = loadLocalCards().filter(
+          card => String(card.id) !== String(currentCardId)
+        );
+        saveLocalCards(updated);
+      } else {
+        const { error } = await supabaseClient
+          .from('personal_cards')
+          .delete()
+          .eq('id', currentCardId)
+          .eq('telegram_user_id', tgUserId);
+
+        if (error) throw error;
+      }
+
+      closeViewModal();
+      await renderCards();
+    } catch (error) {
+      console.error(error);
+      showMessage('Не удалось удалить карту.');
+    }
+  });
+} catch (error) {
           console.error(error);
           showMessage('Не удалось удалить карту.');
         }
