@@ -9,7 +9,6 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #121212);
@@ -62,13 +61,13 @@
 
     .empty-state {
       text-align: center;
-      padding: 65px 20px;
+      padding: 55px 20px;
       color: var(--hint);
     }
 
     .empty-icon {
-      font-size: 55px;
-      margin-bottom: 15px;
+      font-size: 52px;
+      margin-bottom: 14px;
     }
 
     .empty-state h2 {
@@ -80,6 +79,17 @@
     .empty-state p {
       font-size: 14px;
       line-height: 1.5;
+    }
+
+    .retry-btn {
+      margin-top: 16px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--button);
+      color: var(--button-text);
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .fab-btn {
@@ -440,7 +450,13 @@
     </div>
   </header>
 
-  <div id="cards-container" class="cards-grid"></div>
+  <div id="cards-container" class="cards-grid">
+    <div class="empty-state">
+      <div class="empty-icon">⏳</div>
+      <h2>Загрузка карт...</h2>
+      <p>Подключаемся к кошельку</p>
+    </div>
+  </div>
 
   <button class="fab-btn" id="add-button">
     + Добавить карту
@@ -517,9 +533,12 @@
 
     const SUPABASE_URL = 'https://wgnxpmqsyuixhfqavfwk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OZd9xETXhy11h4nnyxGnqw_KXwP0vKs';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = window.supabase?.createClient
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
     const STORAGE_KEY = 'loyalty_cards_v1';
+    const QR_CDN_URL = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
 
     let selectedColor = '#1e88e5';
     let currentCardId = null;
@@ -527,6 +546,7 @@
     let saving = false;
     let html5QrCode = null;
     let scannerRunning = false;
+    let qrScriptPromise = null;
 
     const THEMES = {
       berry:  { c1: '#ff2e7e', c2: '#6b145c' },
@@ -537,6 +557,8 @@
       purple: { c1: '#8b5cf6', c2: '#4c1d95' },
       slate:  { c1: '#64748b', c2: '#334155' }
     };
+
+    const $ = id => document.getElementById(id);
 
     function formatCardNumber(raw) {
       const clean = String(raw || '').replace(/\s+/g, '');
@@ -636,8 +658,6 @@
       `;
     }
 
-    const $ = id => document.getElementById(id);
-
     function showMessage(message) {
       if (tg && typeof tg.showAlert === 'function') {
         tg.showAlert(message);
@@ -679,9 +699,16 @@
     async function loadCardsFromCloud() {
       const tgUserId = getTelegramUserId();
       const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').trim();
+      const localFallback = loadLocalCards();
+
+      if (!supabaseClient) {
+        return localFallback;
+      }
 
       let commonData = [];
       let personalData = [];
+      let commonOk = false;
+      let personalOk = !tgUserId;
 
       try {
         const { data, error } = await supabaseClient
@@ -690,4 +717,285 @@
           .order('name', { ascending: true });
 
         if (error) {
-          console
+          console.error('Ошибка загрузки common_cards:', error);
+        } else {
+          commonData = data || [];
+          commonOk = true;
+        }
+      } catch (err) {
+        console.error('Сбой запроса common_cards:', err);
+      }
+
+      if (tgUserId) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('personal_cards')
+            .select('id, name, code, color, theme, icon_key, telegram_user_id')
+            .eq('telegram_user_id', tgUserId)
+            .order('created_at', { ascending: false });
+
+          if (error) {
+            console.error('Ошибка загрузки personal_cards:', error);
+          } else {
+            personalData = data || [];
+            personalOk = true;
+          }
+        } catch (err) {
+          console.error('Сбой запроса personal_cards:', err);
+        }
+      }
+
+      if (!commonOk && !personalOk && localFallback.length) {
+        return localFallback;
+      }
+
+      const commonCards = commonData.map((card) => ({
+        ...card,
+        isCommon: true,
+      }));
+
+      const seenCodes = new Set(
+        commonCards
+          .map((card) => normalizeCode(card.code))
+          .filter(Boolean)
+      );
+
+      const personalCards = personalData
+        .filter((card) => {
+          const normCode = normalizeCode(card.code);
+          if (!normCode) return true;
+          if (seenCodes.has(normCode)) return false;
+          seenCodes.add(normCode);
+          return true;
+        })
+        .map((card) => ({
+          ...card,
+          isCommon: false,
+        }));
+
+      const cards = [...commonCards, ...personalCards];
+      if (cards.length || (commonOk && personalOk)) {
+        saveLocalCards(cards);
+      }
+      return cards.length ? cards : localFallback;
+    }
+
+    async function renderCards() {
+      const container = $('cards-container');
+
+      try {
+        cardsCache = await loadCardsFromCloud();
+        container.innerHTML = '';
+
+        if (cardsCache.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">💳</div>
+              <h2>Кошелёк пока пуст</h2>
+              <p>Добавьте первую скидочную карту,<br>
+              чтобы все ваши скидки были под рукой.</p>
+            </div>
+          `;
+          return;
+        }
+
+        cardsCache.forEach(card => {
+          container.insertAdjacentHTML('beforeend', renderBankCard(card));
+          const cardEl = container.lastElementChild;
+          if (cardEl) {
+            cardEl.addEventListener('click', () => openViewModal(card));
+          }
+        });
+      } catch (error) {
+        console.error('renderCards error:', error);
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <h2>Не удалось загрузить карты</h2>
+            <p>Проверьте подключение к сети или обновите страницу.</p>
+            <button type="button" class="retry-btn" id="retry-cards-btn">Повторить</button>
+          </div>
+        `;
+        $('retry-cards-btn')?.addEventListener('click', renderCards);
+      }
+    }
+
+    function ensureQrScriptLoaded() {
+      if (window.Html5Qrcode) {
+        return Promise.resolve();
+      }
+      if (qrScriptPromise) {
+        return qrScriptPromise;
+      }
+      qrScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = QR_CDN_URL;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => {
+          qrScriptPromise = null;
+          reject(new Error('Не удалось загрузить библиотеку сканера'));
+        };
+        document.head.appendChild(script);
+      });
+      return qrScriptPromise;
+    }
+
+    async function startScanner() {
+      await stopScanner();
+
+      const box = $('scanner-box');
+      box.classList.add('active');
+
+      try {
+        await ensureQrScriptLoaded();
+        if (!html5QrCode) {
+          html5QrCode = new window.Html5Qrcode('qr-reader');
+        }
+
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 260, height: 140 } },
+          (decodedText) => {
+            if (decodedText) {
+              $('card-code').value = String(decodedText).trim();
+              stopScanner();
+              tg?.HapticFeedback?.notificationOccurred('success');
+            }
+          },
+          () => {}
+        );
+        scannerRunning = true;
+      } catch (error) {
+        console.error('Ошибка камеры:', error);
+        await stopScanner();
+        showMessage('Не удалось открыть сканер. Проверьте разрешение камеры или введите код вручную.');
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && scannerRunning) {
+        try {
+          await html5QrCode.stop();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      scannerRunning = false;
+      $('scanner-box').classList.remove('active');
+    }
+
+    function openAddModal() {
+      $('add-modal').classList.add('active');
+    }
+
+    function closeAddModal() {
+      stopScanner();
+      $('add-modal').classList.remove('active');
+    }
+
+    function openViewModal(card) {
+      currentCardId = card.id;
+
+      tg?.HapticFeedback?.impactOccurred('light');
+      $('view-card-title').textContent = card.name;
+
+      const barcode = $('barcode-svg');
+      barcode.innerHTML = '';
+
+      try {
+        renderBarcode(barcode, card.code);
+      } catch (error) {
+        console.error(error);
+        showMessage('Не удалось создать штрихкод. Проверьте номер карты.');
+        return;
+      }
+
+      const sourceCards = cardsCache.length ? cardsCache : loadLocalCards();
+      const activeCard = card?.isCommon !== undefined
+        ? card
+        : sourceCards.find(c => String(c.id) === String(currentCardId));
+      const deleteBtn = $('delete-button');
+
+      if (deleteBtn) {
+        const isCommon = Boolean(activeCard?.isCommon);
+        deleteBtn.style.display = isCommon ? 'none' : '';
+        deleteBtn.disabled = isCommon;
+      }
+
+      $('view-modal').classList.add('active');
+    }
+
+    function closeViewModal() {
+      currentCardId = null;
+      $('view-modal').classList.remove('active');
+    }
+
+    async function handleSaveCard() {
+      if (saving) return;
+
+      const nameInput = $('card-name');
+      const codeInput = $('card-code');
+
+      const name = nameInput.value.trim();
+      const code = codeInput.value.trim();
+
+      if (!name || !code) {
+        showMessage('Заполните название магазина и номер карты.');
+        return;
+      }
+
+      try {
+        renderBarcode('#barcode-svg', code);
+      } catch (error) {
+        showMessage('Неверный номер карты для генерации штрихкода.');
+        return;
+      }
+
+      saving = true;
+      $('save-button').disabled = true;
+      $('save-button').textContent = 'Сохранение...';
+
+      try {
+        const tgUserId = getTelegramUserId();
+
+        if (!tgUserId || !supabaseClient) {
+          const localCards = loadLocalCards();
+          localCards.unshift({
+            id: Date.now().toString(),
+            name,
+            code,
+            color: selectedColor
+          });
+          saveLocalCards(localCards);
+        } else {
+          const { error } = await supabaseClient
+            .from('personal_cards')
+            .insert({
+              telegram_user_id: tgUserId,
+              name,
+              code,
+              color: selectedColor
+            });
+
+          if (error) throw error;
+        }
+
+        nameInput.value = '';
+        codeInput.value = '';
+
+        closeAddModal();
+        await renderCards();
+        showMessage('Карта успешно добавлена!');
+      } catch (error) {
+        console.error('Ошибка добавления карты:', error);
+        showMessage('Не удалось сохранить карту в облако. Проверьте соединение и RLS в Supabase.');
+      } finally {
+        saving = false;
+        $('save-button').disabled = false;
+        $('save-button').textContent = 'Сохранить карту';
+      }
+    }
+
+    async function handleDeleteCard() {
+      if (!currentCardId)
