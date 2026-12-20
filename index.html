@@ -539,6 +539,7 @@
 
     const STORAGE_KEY = 'loyalty_cards_v1';
     const QR_CDN_URL = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    const CLOUD_TIMEOUT_MS = 5000;
 
     let selectedColor = '#1e88e5';
     let currentCardId = null;
@@ -558,7 +559,26 @@
       slate:  { c1: '#64748b', c2: '#334155' }
     };
 
+    const COLOR_TO_THEME = {
+      '#1e88e5': 'blue',
+      '#e53935': 'red',
+      '#43a047': 'green',
+      '#fb8c00': 'gold',
+      '#8e24aa': 'purple',
+      '#2c3e50': 'slate'
+    };
+
     const $ = id => document.getElementById(id);
+
+    function withTimeout(promise, ms) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Таймаут запроса')), ms);
+        promise.then(
+          val => { clearTimeout(timer); resolve(val); },
+          err => { clearTimeout(timer); reject(err); }
+        );
+      });
+    }
 
     function formatCardNumber(raw) {
       const clean = String(raw || '').replace(/\s+/g, '');
@@ -615,8 +635,14 @@
       }
     }
 
+    function resolveCardPalette(card) {
+      if (card.theme && THEMES[card.theme]) return THEMES[card.theme];
+      const mapped = card.color ? COLOR_TO_THEME[String(card.color).toLowerCase()] : null;
+      return (mapped && THEMES[mapped]) || THEMES.berry;
+    }
+
     function renderBankCard(card) {
-      const palette = THEMES[card.theme] || THEMES.berry;
+      const palette = resolveCardPalette(card);
       const code = card.code || card.number || '';
       const formattedCode = formatCardNumber(code);
       const badgeText = card.isCommon ? 'Общая' : 'Личная';
@@ -711,10 +737,13 @@
       let personalOk = !tgUserId;
 
       try {
-        const { data, error } = await supabaseClient
-          .from('common_cards')
-          .select('id, name, code, color, theme, icon_key')
-          .order('name', { ascending: true });
+        const { data, error } = await withTimeout(
+          supabaseClient
+            .from('common_cards')
+            .select('id, name, code, color, theme, icon_key')
+            .order('name', { ascending: true }),
+          CLOUD_TIMEOUT_MS
+        );
 
         if (error) {
           console.error('Ошибка загрузки common_cards:', error);
@@ -728,11 +757,14 @@
 
       if (tgUserId) {
         try {
-          const { data, error } = await supabaseClient
-            .from('personal_cards')
-            .select('id, name, code, color, theme, icon_key, telegram_user_id')
-            .eq('telegram_user_id', tgUserId)
-            .order('created_at', { ascending: false });
+          const { data, error } = await withTimeout(
+            supabaseClient
+              .from('personal_cards')
+              .select('id, name, code, color, theme, icon_key, telegram_user_id')
+              .eq('telegram_user_id', tgUserId)
+              .order('created_at', { ascending: false }),
+            CLOUD_TIMEOUT_MS
+          );
 
           if (error) {
             console.error('Ошибка загрузки personal_cards:', error);
@@ -774,8 +806,9 @@
         }));
 
       const cards = [...commonCards, ...personalCards];
-      if (cards.length || (commonOk && personalOk)) {
+      if (commonOk && personalOk) {
         saveLocalCards(cards);
+        return cards;
       }
       return cards.length ? cards : localFallback;
     }
@@ -850,7 +883,14 @@
       try {
         await ensureQrScriptLoaded();
         if (!html5QrCode) {
-          html5QrCode = new window.Html5Qrcode('qr-reader');
+          const formats = window.Html5QrcodeSupportedFormats ? [
+            window.Html5QrcodeSupportedFormats.QR_CODE,
+            window.Html5QrcodeSupportedFormats.EAN_13,
+            window.Html5QrcodeSupportedFormats.EAN_8,
+            window.Html5QrcodeSupportedFormats.CODE_128,
+            window.Html5QrcodeSupportedFormats.UPC_A
+          ] : undefined;
+          html5QrCode = new window.Html5Qrcode('qr-reader', formats ? { formatsToSupport: formats } : undefined);
         }
 
         await html5QrCode.start(
@@ -958,6 +998,7 @@
 
       try {
         const tgUserId = getTelegramUserId();
+        const theme = COLOR_TO_THEME[String(selectedColor).toLowerCase()] || 'blue';
 
         if (!tgUserId || !supabaseClient) {
           const localCards = loadLocalCards();
@@ -965,7 +1006,8 @@
             id: Date.now().toString(),
             name,
             code,
-            color: selectedColor
+            color: selectedColor,
+            theme
           });
           saveLocalCards(localCards);
         } else {
@@ -975,7 +1017,8 @@
               telegram_user_id: tgUserId,
               name,
               code,
-              color: selectedColor
+              color: selectedColor,
+              theme
             });
 
           if (error) throw error;
@@ -998,4 +1041,78 @@
     }
 
     async function handleDeleteCard() {
-      if (!currentCardId)
+      if (!currentCardId) return;
+
+      const sourceCards = cardsCache.length ? cardsCache : loadLocalCards();
+      const currentCard = sourceCards.find((card) => String(card.id) === String(currentCardId));
+
+      if (currentCard?.isCommon) {
+        showMessage('Общую карту удалить нельзя.');
+        return;
+      }
+
+      confirmAction('Вы действительно хотите удалить эту карту?', async confirmed => {
+        if (!confirmed) return;
+
+        try {
+          const tgUserId = getTelegramUserId();
+
+          if (!tgUserId || !supabaseClient) {
+            const updated = loadLocalCards().filter(
+              card => String(card.id) !== String(currentCardId)
+            );
+            saveLocalCards(updated);
+          } else {
+            const { error } = await supabaseClient
+              .from('personal_cards')
+              .delete()
+              .eq('id', currentCardId)
+              .eq('telegram_user_id', tgUserId);
+
+            if (error) throw error;
+          }
+
+          closeViewModal();
+          await renderCards();
+        } catch (error) {
+          console.error(error);
+          showMessage('Не удалось удалить карту.');
+        }
+      });
+    }
+
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(item => {
+          item.classList.remove('selected');
+        });
+        dot.classList.add('selected');
+        selectedColor = dot.dataset.color;
+      });
+    });
+
+    $('add-button').addEventListener('click', openAddModal);
+    $('close-add').addEventListener('click', closeAddModal);
+    $('close-view').addEventListener('click', closeViewModal);
+    $('scan-button').addEventListener('click', startScanner);
+    $('stop-scan-button').addEventListener('click', stopScanner);
+    $('save-button').addEventListener('click', handleSaveCard);
+    $('delete-button').addEventListener('click', handleDeleteCard);
+
+    $('add-modal').addEventListener('click', event => {
+      if (event.target === $('add-modal')) {
+        closeAddModal();
+      }
+    });
+
+    $('view-modal').addEventListener('click', event => {
+      if (event.target === $('view-modal')) {
+        closeViewModal();
+      }
+    });
+
+    renderCards();
+  </script>
+
+</body>
+</html>
