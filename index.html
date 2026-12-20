@@ -573,6 +573,25 @@
       padding: 20px 18px 30px;
     }
 
+    /* Просмотр карты со штрихкодом строго по центру экрана */
+    #view-modal.active {
+      align-items: center;
+      padding: 16px;
+    }
+
+    #view-modal .modal-content {
+      border-radius: 22px;
+      max-height: 85vh;
+    }
+
+    #view-modal .barcode-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 150px;
+      padding: 20px 12px;
+    }
+
     .modal-header {
       display: flex;
       justify-content: space-between;
@@ -943,7 +962,8 @@
     }
 
     const BOT_USERNAME = 'Brest01_bot';
-    const ADMIN_TELEGRAM_ID = 952408162; // <-- впишите ваш Telegram ID
+    const ADMIN_TELEGRAM_ID = 952408162;
+    const ONLINE_WINDOW_MS = 10 * 60 * 1000;
 
     const SUPABASE_URL = 'https://wgnxpmqsyuixhfqavfwk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OZd9xETXhy11h4nnyxGnqw_KXwP0vKs';
@@ -1099,7 +1119,6 @@
       $('deals-section')?.classList.toggle('hidden', !isDeals);
     }
 
-    // --- Тема и фон ---
     function applyBackground(dataUrl) {
       if (dataUrl) {
         document.body.style.backgroundImage =
@@ -1189,7 +1208,6 @@
       });
     }
 
-    // --- Карты ---
     async function loadCards() {
       const tgUserId = getTelegramUserId();
       const localFallback = loadLocalCards();
@@ -1272,7 +1290,6 @@
       });
     }
 
-    // --- Акции ---
     async function loadDeals() {
       if (!supabaseClient) return;
       try {
@@ -1351,7 +1368,6 @@
         .subscribe();
     }
 
-    // --- Семейный список покупок ---
     function getShopLocalKey() {
       return `family_shop_${currentFamilyId || getShopUserId()}`;
     }
@@ -1563,7 +1579,6 @@
       await loadShopItems();
     }
 
-    // --- Сканер и модалки карт ---
     async function ensureQrScript() {
       if (window.Html5Qrcode) return;
       if (qrScriptPromise) return qrScriptPromise;
@@ -1691,7 +1706,6 @@
       }
     }
 
-    // --- Аналитика bot_users + онлайн ---
     function initAnalytics() {
       const tgUser = getTelegramUser();
       if (!supabaseClient || !tgUser?.id) return;
@@ -1724,14 +1738,14 @@
         document.body.appendChild(badge);
 
         async function updateAdminStats() {
-          const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+          const tenMinAgo = new Date(Date.now() - ONLINE_WINDOW_MS).toISOString();
           const { count: total } = await supabaseClient
             .from('bot_users')
             .select('*', { count: 'exact', head: true });
           const { count: online } = await supabaseClient
             .from('bot_users')
             .select('*', { count: 'exact', head: true })
-            .gte('last_seen_at', twoMinAgo);
+            .gte('last_seen_at', tenMinAgo);
 
           badge.textContent = `👥 ${total ?? 0} | 🟢 ${online ?? 0} онлайн`;
         }
@@ -1742,7 +1756,6 @@
       }
     }
 
-    // --- События ---
     $('open-add-banner')?.addEventListener('click', openAddModal);
     $('nav-add')?.addEventListener('click', openAddModal);
     $('close-add')?.addEventListener('click', closeAddModal);
@@ -1882,7 +1895,6 @@
       }
     });
 
-    // --- Старт ---
     (async () => {
       initSettingsModal();
       renderShopTabs();
